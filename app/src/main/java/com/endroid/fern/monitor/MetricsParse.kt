@@ -88,8 +88,10 @@ object MetricsParse {
     }
 
     /** Output of `ps -A | wc -l`: the count includes the header line. */
-    fun parseProcessCount(raw: String?): Int =
-        ((raw?.trim()?.toIntOrNull() ?: return 0) - 1).coerceAtLeast(0)
+    fun parseProcessCount(raw: String?): Int {
+        val n = raw?.trim()?.toIntOrNull() ?: return 0
+        return (n - 1).coerceAtLeast(0)
+    }
 
     /**
      * Lines of "type|temp" from thermal_zone sysfs. Temp is milli-degrees on most kernels,
