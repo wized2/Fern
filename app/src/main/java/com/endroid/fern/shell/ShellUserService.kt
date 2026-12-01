@@ -22,8 +22,8 @@ class ShellUserService : IShellService.Stub {
         if (command.isNullOrBlank()) return ""
         return try {
             val process = Runtime.getRuntime().exec(arrayOf("sh", "-c", command))
-            val out = StringBuilder()
-            val err = StringBuilder()
+            val out = StringBuffer()
+            val err = StringBuffer()
             val tOut = Thread {
                 try {
                     BufferedReader(InputStreamReader(process.inputStream)).use { br ->
@@ -56,14 +56,14 @@ class ShellUserService : IShellService.Stub {
                 tOut.join(8_000)
             }
             try {
-                process.destroy()
+                process.destroyForcibly()
             } catch (_: Exception) {
             }
             tOut.join(400)
             tErr.join(200)
             val text = out.toString().trim()
             if (text.isEmpty() && err.isNotEmpty()) {
-                Log.w(TAG, "stderr: ${err.take(120)}")
+                Log.w(TAG, "stderr: ${err.toString().take(120)}")
                 return err.toString().trim()
             }
             text

@@ -38,4 +38,6 @@
     <string name="sensors_range">Portée max.</string>
     <string name="sensors_resolution">Résolution</string>
     <string name="sensors_power">Consommation</string>
+    <string name="loading_metrics">Chargement des mesures système</string>
+    <string name="refresh_now">Actualiser maintenant</string>
 </resources>

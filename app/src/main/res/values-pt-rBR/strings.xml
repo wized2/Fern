@@ -38,4 +38,6 @@
     <string name="sensors_range">Alcance máx.</string>
     <string name="sensors_resolution">Resolução</string>
     <string name="sensors_power">Consumo</string>
+    <string name="loading_metrics">Carregando métricas do sistema</string>
+    <string name="refresh_now">Atualizar agora</string>
 </resources>

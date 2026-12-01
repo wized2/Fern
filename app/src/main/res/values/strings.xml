@@ -42,4 +42,6 @@
     <string name="sensors_range">Max range</string>
     <string name="sensors_resolution">Resolution</string>
     <string name="sensors_power">Power</string>
+    <string name="loading_metrics">Loading system metrics</string>
+    <string name="refresh_now">Refresh now</string>
 </resources>

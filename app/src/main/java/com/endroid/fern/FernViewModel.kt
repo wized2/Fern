@@ -15,6 +15,7 @@ import com.endroid.fern.monitor.AdvancedMetrics
 import com.endroid.fern.monitor.AdvancedSnapshot
 import com.endroid.fern.monitor.ElevatedProfile
 import com.endroid.fern.monitor.ElevatedStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,6 +24,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class FernViewModel(app: Application) : AndroidViewModel(app) {
@@ -97,6 +100,19 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     private var loop: Job? = null
     private var elevatedLoop: Job? = null
     private var running = false
+
+    /** SystemMetrics keeps CPU/net delta baselines; never run two captures at once. */
+    private val captureLock = Mutex()
+
+    private suspend fun captureSafely(): SystemSnapshot? = try {
+        withContext(Dispatchers.IO) {
+            captureLock.withLock { SystemMetrics.capture(getApplication()) }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 
     /** Last accurate CPU from elevated shell (null if unavailable). */
     @Volatile private var elevatedCpu: Float? = null
@@ -211,8 +227,15 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
             advancedAccess.ensureUserService()
             refreshElevatedStatus()
             advancedMetrics.invalidateShellCache()
-            val adv = withContext(Dispatchers.IO) {
-                advancedMetrics.collect(true, ElevatedProfile.Full, forceHeavy = true)
+            val adv = try {
+                withContext(Dispatchers.IO) {
+                    advancedMetrics.collect(true, ElevatedProfile.Full, forceHeavy = true)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast.makeText(getApplication(), "Elevated refresh failed", Toast.LENGTH_SHORT).show()
+                return@launch
             }
             _advancedSnapshot.value = adv
             adv.accurateCpuPercent?.let { elevatedCpu = it }
@@ -286,9 +309,7 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshNow() {
         viewModelScope.launch {
-            val snap = withContext(Dispatchers.IO) {
-                SystemMetrics.capture(getApplication())
-            }
+            val snap = captureSafely() ?: return@launch
             applySnapshot(applyElevatedCpu(snap))
         }
     }
@@ -417,15 +438,10 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     private fun restartLoop() {
         loop?.cancel()
         loop = viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                SystemMetrics.capture(getApplication())
-            }
+            captureSafely() // prime delta baselines
             delay(150)
             while (isActive && running) {
-                val snap = withContext(Dispatchers.IO) {
-                    SystemMetrics.capture(getApplication())
-                }
-                applySnapshot(applyElevatedCpu(snap))
+                captureSafely()?.let { applySnapshot(applyElevatedCpu(it)) }
                 val wait = _refreshMs.value.toLong().coerceIn(500L, 10_000L)
                 delay(wait)
             }
@@ -441,17 +457,36 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
             while (isActive && running && _advancedMode.value) {
                 statusEvery++
                 if (statusEvery % 3 == 1) refreshElevatedStatus()
-                if (advancedAccess.isElevatedLive(true)) {
+                val live = withContext(Dispatchers.IO) {
+                    try {
+                        advancedAccess.isElevatedLive(true)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        false
+                    }
+                }
+                if (!live) {
+                    elevatedCpu = null // don't keep showing a stale shell CPU value
+                } else {
                     val profile = when (_elevatedProfile.value) {
                         0 -> ElevatedProfile.Lite
                         2 -> ElevatedProfile.Full
                         else -> ElevatedProfile.Balanced
                     }
-                    val adv = withContext(Dispatchers.IO) {
-                        advancedMetrics.collect(true, profile, forceHeavy = false)
+                    val adv = try {
+                        withContext(Dispatchers.IO) {
+                            advancedMetrics.collect(true, profile, forceHeavy = false)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
                     }
-                    _advancedSnapshot.value = adv
-                    adv.accurateCpuPercent?.let { elevatedCpu = it }
+                    if (adv != null) {
+                        _advancedSnapshot.value = adv
+                        adv.accurateCpuPercent?.let { elevatedCpu = it }
+                    }
                 }
                 val sec = prefs.elevatedIntervalSec.coerceIn(3, 20)
                 delay(sec * 1000L)

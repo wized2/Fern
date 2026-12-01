@@ -1,0 +1,334 @@
+package com.endroid.fern.ui
+
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.endroid.fern.monitor.SystemSnapshot
+
+@Composable
+internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, peakNet: Float, onShareMetrics: () -> String, onShareMarkdown: () -> String = { "" }, onShareHistoryCsv: () -> String = { "" }) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "Hardware & system",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                "Readable snapshot of this device",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (s == null) {
+            LoadingSkeleton()
+            return
+        }
+
+        // Quick peaks strip
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PeakChip("Peak CPU", String.format("%.0f%%", peakCpu), Modifier.weight(1f))
+            PeakChip("Peak RAM", String.format("%.0f%%", peakRam), Modifier.weight(1f))
+            val peakNetLabel = if (peakNet >= 1024f) String.format("%.1f MB/s", peakNet / 1024f)
+            else String.format("%.0f KB/s", peakNet)
+            PeakChip("Peak net", peakNetLabel, Modifier.weight(1f))
+        }
+
+        DetailSection(icon = Icons.Default.Memory, title = "Processor", index = 1) {
+            SpecRow("Cores", "${s.cpuCores}")
+            SpecRow("Chip", s.cpuHardware)
+            SpecRow("Board", s.cpuBoard)
+            SpecRow("ABI", s.cpuAbi)
+            s.cpuCurMhz?.let { SpecRow("Clock now", formatMhz(it)) }
+            s.cpuMaxMhz?.let { SpecRow("Max clock", formatMhz(it)) }
+            SpecRow("Governor", s.cpuGovernor.ifBlank { "—" })
+            SpecRow(
+                "CPU",
+                if (s.cpuAvailable) String.format("%.1f%%", s.cpuPercent)
+                else String.format("~%.1f%% (est.)", s.cpuPercent)
+            )
+            s.loadAvg1?.let {
+                SpecRow(
+                    "Load 1 / 5 / 15",
+                    String.format("%.2f  ·  %.2f  ·  %.2f", it, s.loadAvg5 ?: 0f, s.loadAvg15 ?: 0f)
+                )
+            }
+            SpecRow("Thermal", s.thermalLabel.ifBlank { "—" })
+            if (s.cpuCoreMhz.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "Per-core clock",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    s.cpuCoreMhz.mapIndexed { i, mhz -> "CPU$i ${formatMhz(mhz)}" }.joinToString("  ·  "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
+        DetailSection(icon = Icons.Default.Folder, title = "Memory & storage", index = 2) {
+            SpecRow("RAM used", formatMb(s.ramUsedMb))
+            SpecRow("RAM free", formatMb(s.freeRamMb))
+            SpecRow("RAM total", formatMb(s.ramTotalMb))
+            SpecRow("App heap", "${formatMb(s.appHeapUsedMb)} / ${formatMb(s.appHeapMaxMb)}")
+            SpecRow("Storage", String.format("%.1f / %.1f GB", s.storageUsedGb, s.storageTotalGb))
+            val extFree = s.externalStorageFreeGb
+            val extTotal = s.externalStorageTotalGb
+            if (extFree != null && extTotal != null) {
+                SpecRow("External", String.format("%.1f / %.1f GB free", extFree, extTotal))
+            }
+        }
+
+        DetailSection(icon = Icons.Default.BatteryFull, title = "Power", index = 3) {
+            SpecRow("Level", "${s.batteryPercent}%")
+            SpecRow("Status", if (s.batteryCharging) "Charging" else "Discharging")
+            SpecRow("Health", s.batteryHealth.ifBlank { "—" })
+            SpecRow("Technology", s.batteryTechnology.ifBlank { "—" })
+            s.batteryTempC?.let { SpecRow("Temperature", TempUnit.fmt(it)) }
+            s.batteryVoltageMv?.let { SpecRow("Voltage", String.format("%.2f V", it / 1000f)) }
+            s.batteryCurrentUa?.let {
+                SpecRow("Current", String.format("%+.0f mA", it / 1000f))
+            }
+        }
+
+        DetailSection(icon = Icons.Default.PhoneAndroid, title = "Display & device", index = 4) {
+            SpecRow("Resolution", "${s.displayWidthPx} × ${s.displayHeightPx}")
+            SpecRow("Density", "${s.displayDensityDpi} dpi · ${String.format("%.1f", s.displayDensityDpi / 160f)}×")
+            SpecRow("Refresh", String.format("%.0f Hz", s.displayRefreshHz))
+            SpecRow("Model", s.deviceModel)
+            SpecRow("Android", "${s.androidVersion} (API ${s.sdkInt})")
+            SpecRow("Security patch", s.securityPatch.ifBlank { "—" })
+            SpecRow("Kernel", s.kernelVersion)
+            SpecRow("Network", s.networkLabel)
+            SpecRow("Throughput", formatRate(s.networkKBps))
+            SpecRow("Locale", s.localeTag)
+            SpecRow("Time zone", s.timeZoneId)
+            SpecRow("Sensors", "${s.sensorCount}")
+            SpecRow(
+                "Uptime",
+                run {
+                    val h = s.uptimeHours
+                    val hours = h.toInt()
+                    val mins = ((h - hours) * 60).toInt().coerceIn(0, 59)
+                    if (hours >= 24) String.format("%dd %dh", hours / 24, hours % 24)
+                    else String.format("%dh %02dm", hours, mins)
+                }
+            )
+        }
+
+        val context = LocalContext.current
+        OutlinedButton(
+            onClick = {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, onShareMetrics())
+                    putExtra(Intent.EXTRA_SUBJECT, "Fern metrics")
+                }
+                context.startActivity(Intent.createChooser(send, "Share metrics"))
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Share, contentDescription = "Share plain text snapshot", modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.size(8.dp))
+            Text("Share snapshot")
+        }
+        OutlinedButton(
+            onClick = {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, onShareMarkdown())
+                    putExtra(Intent.EXTRA_SUBJECT, "Fern snapshot.md")
+                }
+                context.startActivity(Intent.createChooser(send, "Share markdown"))
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Share, contentDescription = "Share markdown snapshot", modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.size(8.dp))
+            Text("Share as Markdown")
+        }
+        OutlinedButton(
+            onClick = {
+                val csv = onShareHistoryCsv()
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/csv"
+                    putExtra(Intent.EXTRA_TEXT, csv)
+                    putExtra(Intent.EXTRA_SUBJECT, "fern-history.csv")
+                }
+                context.startActivity(Intent.createChooser(send, "Share history CSV"))
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Share, contentDescription = "Share session history CSV", modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.size(8.dp))
+            Text("Export history CSV")
+        }
+
+        OutlinedButton(
+            onClick = {
+                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Fern snapshot", onShareMetrics()))
+                android.widget.Toast.makeText(context, "Snapshot copied", android.widget.Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Share, contentDescription = "Copy snapshot to clipboard", modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.size(8.dp))
+            Text("Copy snapshot")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+internal fun PeakChip(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = modifier.semantics(mergeDescendants = true) {
+            contentDescription = "$label $value"
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+internal fun DetailSection(
+    icon: ImageVector,
+    title: String,
+    index: Int = 0,
+    content: @Composable () -> Unit
+) {
+    Reveal(index) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        shape = MaterialTheme.shapes.extraLarge,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(modifier = Modifier.height(2.dp))
+            content()
+        }
+    }
+    }
+}
+
+@Composable
+internal fun SpecRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.42f)
+        )
+        Text(
+            value.ifBlank { "—" },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(0.58f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.End
+        )
+    }
+}
