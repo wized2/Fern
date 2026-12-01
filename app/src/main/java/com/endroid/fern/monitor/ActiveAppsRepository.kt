@@ -29,6 +29,36 @@ enum class ActiveWindow(val label: String, val durationMs: Long) {
     HOUR_24("24 hours", 24 * 60 * 60_000L)
 }
 
+/**
+ * Foreground time per package inside [windowStart, windowEnd] from resume/pause events.
+ * Pure (no Android types) so it can be unit tested. Daily UsageStats buckets cannot be used
+ * for this: they report whole-day totals, ignoring the selected window.
+ */
+internal class ForegroundTally(private val windowStart: Long, private val windowEnd: Long) {
+    private val openAt = HashMap<String, Long>()
+    private val totals = HashMap<String, Long>()
+
+    fun onResume(pkg: String, ts: Long) {
+        if (pkg !in openAt) openAt[pkg] = ts
+    }
+
+    /** A pause with no resume in the window means the app was already foreground at its start. */
+    fun onPause(pkg: String, ts: Long) {
+        val from = openAt.remove(pkg) ?: windowStart
+        add(pkg, ts - from)
+    }
+
+    fun finish(): Map<String, Long> {
+        for ((pkg, from) in openAt) add(pkg, windowEnd - from)
+        openAt.clear()
+        return totals
+    }
+
+    private fun add(pkg: String, ms: Long) {
+        if (ms > 0L) totals[pkg] = (totals[pkg] ?: 0L) + ms
+    }
+}
+
 class ActiveAppsRepository(private val context: Context) {
 
     private val labelCache = ConcurrentHashMap<String, String>()
@@ -57,7 +87,7 @@ class ActiveAppsRepository(private val context: Context) {
     suspend fun load(
         window: ActiveWindow,
         showSystem: Boolean
-    ): List<ActiveApp> = withContext(Dispatchers.Default) {
+    ): List<ActiveApp> = withContext(Dispatchers.IO) {
         if (!hasUsageAccess()) return@withContext emptyList()
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
             ?: return@withContext emptyList()
@@ -65,14 +95,12 @@ class ActiveAppsRepository(private val context: Context) {
         val start = end - window.durationMs
         val self = context.packageName
 
-        val fgTimes = HashMap<String, Long>()
         val lastUsed = HashMap<String, Long>()
         try {
             val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, end)
             for (s in stats) {
                 val pkg = s.packageName ?: continue
                 if (pkg == self) continue
-                fgTimes[pkg] = (fgTimes[pkg] ?: 0L) + s.totalTimeInForeground
                 val lu = s.lastTimeUsed
                 if (lu > (lastUsed[pkg] ?: 0L)) lastUsed[pkg] = lu
             }
@@ -82,42 +110,41 @@ class ActiveAppsRepository(private val context: Context) {
         }
 
         var foregroundPkg: String? = null
+        var fgTimes: Map<String, Long> = emptyMap()
         try {
             val events = usm.queryEvents(start, end)
             val event = UsageEvents.Event()
-            val lastEventType = HashMap<String, Int>()
+            val tally = ForegroundTally(start, end)
+            val lastEventResumed = HashMap<String, Boolean>()
+            val lastEventTs = HashMap<String, Long>()
             while (events.hasNextEvent()) {
                 events.getNextEvent(event)
                 val pkg = event.packageName ?: continue
                 if (pkg == self) continue
                 val type = event.eventType
-                if (type == UsageEvents.Event.ACTIVITY_RESUMED ||
+                val resumed = type == UsageEvents.Event.ACTIVITY_RESUMED ||
                     type == UsageEvents.Event.MOVE_TO_FOREGROUND
-                ) {
-                    lastEventType[pkg] = type
-                    lastUsed[pkg] = maxOf(lastUsed[pkg] ?: 0L, event.timeStamp)
-                } else if (type == UsageEvents.Event.ACTIVITY_PAUSED ||
+                val paused = type == UsageEvents.Event.ACTIVITY_PAUSED ||
                     type == UsageEvents.Event.MOVE_TO_BACKGROUND
-                ) {
-                    lastEventType[pkg] = type
-                    lastUsed[pkg] = maxOf(lastUsed[pkg] ?: 0L, event.timeStamp)
-                }
+                if (!resumed && !paused) continue
+                val ts = event.timeStamp
+                if (resumed) tally.onResume(pkg, ts) else tally.onPause(pkg, ts)
+                lastEventResumed[pkg] = resumed
+                lastEventTs[pkg] = ts
+                lastUsed[pkg] = maxOf(lastUsed[pkg] ?: 0L, ts)
             }
-            // Current foreground = last resume with no later pause (approx: most recent resume)
+            fgTimes = tally.finish()
+            // Current foreground = package whose last event is a resume, most recent first.
             var bestTs = 0L
-            for ((pkg, type) in lastEventType) {
-                if (type == UsageEvents.Event.ACTIVITY_RESUMED ||
-                    type == UsageEvents.Event.MOVE_TO_FOREGROUND
-                ) {
-                    val ts = lastUsed[pkg] ?: 0L
-                    if (ts >= bestTs) {
-                        bestTs = ts
-                        foregroundPkg = pkg
-                    }
+            for ((pkg, resumed) in lastEventResumed) {
+                val ts = lastEventTs[pkg] ?: 0L
+                if (resumed && ts >= bestTs) {
+                    bestTs = ts
+                    foregroundPkg = pkg
                 }
             }
         } catch (_: Exception) {
-            // ignore event walk failures
+            // Event walk failed: keep lastUsed from stats, foreground times stay 0.
         }
 
         val pm = context.packageManager

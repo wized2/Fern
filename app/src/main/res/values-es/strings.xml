@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fern</string>
+    <string name="widget_battery_desc">Estado de la batería de Fern</string>
+    <string name="widget_ram_desc">Uso de RAM de Fern</string>
+    <string name="widget_battery_title">Batería</string>
+    <string name="widget_ram_title">RAM</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_details">Detalles</string>
+    <string name="nav_active_apps">Apps</string>
+    <string name="nav_more">Más</string>
+    <string name="back">Atrás</string>
+    <string name="more_title">Más</string>
+    <string name="more_tests">Pruebas</string>
+    <string name="more_tests_sub">Ejecutar pruebas del dispositivo</string>
+    <string name="more_settings">Ajustes</string>
+    <string name="more_settings_sub">Tema, frecuencia de actualización, pantalla</string>
+    <string name="more_sensors">Sensores</string>
+    <string name="more_sensors_sub">Sensores disponibles en este dispositivo</string>
+    <string name="active_apps_title">Apps activas</string>
+    <string name="active_apps_permission_title">Se necesita acceso al uso</string>
+    <string name="active_apps_permission_body">Fern puede mostrar qué apps estuvieron recientemente en primer plano. Los datos permanecen en este dispositivo y nunca salen de él. Concede el acceso al uso en los ajustes del sistema para activar esta pestaña.</string>
+    <string name="active_apps_open_settings">Abrir acceso al uso</string>
+    <string name="active_apps_window_15m">15 min</string>
+    <string name="active_apps_window_1h">1 hora</string>
+    <string name="active_apps_window_24h">24 horas</string>
+    <string name="active_apps_system">Apps del sistema</string>
+    <string name="active_apps_now">Activa ahora</string>
+    <string name="active_apps_footer">Android no permite que las apps vean la CPU ni la RAM de otras apps. Aquí se muestra qué apps estuvieron activas recientemente.</string>
+    <string name="active_apps_empty">Sin actividad reciente en este periodo</string>
+    <string name="active_apps_open_info">Info de la app</string>
+    <string name="active_apps_used_ago">Usada hace %1$s</string>
+    <string name="active_apps_fg_time">Primer plano: %1$s</string>
+    <string name="sensors_title">Sensores</string>
+    <string name="sensors_count">%1$d sensores</string>
+    <string name="sensors_empty">No se informaron sensores</string>
+    <string name="sensors_vendor">Fabricante</string>
+    <string name="sensors_range">Alcance máx.</string>
+    <string name="sensors_resolution">Resolución</string>
+    <string name="sensors_power">Consumo</string>
+    <string name="loading_metrics">Cargando métricas del sistema</string>
+    <string name="refresh_now">Actualizar ahora</string>
 </resources>

@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.endroid.fern.shell.IShellService
 import com.endroid.fern.shell.ShellUserService
@@ -24,6 +25,7 @@ import java.lang.reflect.Method
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 enum class ElevatedBackend { None, Shizuku, Root }
@@ -43,6 +45,7 @@ class AdvancedAccess(private val context: Context) {
 
     private val shellService = AtomicReference<IShellService?>(null)
     private val bindLatch = AtomicReference<CountDownLatch?>(null)
+    private val bindStartedAt = AtomicLong(0L)
 
     private val userServiceArgs by lazy {
         Shizuku.UserServiceArgs(
@@ -126,9 +129,14 @@ class AdvancedAccess(private val context: Context) {
     fun ensureUserService() {
         if (!hasShizukuPermission()) return
         if (shellService.get() != null) return
+        // A bind is already in flight: don't stack another one (every exec() calls this).
+        val pending = bindLatch.get()
+        val now = SystemClock.elapsedRealtime()
+        if (pending != null && pending.count > 0L && now - bindStartedAt.get() < BIND_RETRY_MS) return
         try {
             val latch = CountDownLatch(1)
             bindLatch.set(latch)
+            bindStartedAt.set(now)
             Shizuku.bindUserService(userServiceArgs, userServiceConnection)
             // Don't block UI; wait happens in exec
         } catch (e: Exception) {
@@ -338,7 +346,8 @@ class AdvancedAccess(private val context: Context) {
     }
 
     private fun readProcess(process: java.lang.Process, timeoutMs: Long): String? {
-        val out = StringBuilder()
+        // StringBuffer: the reader thread may still be appending when we give up waiting.
+        val out = StringBuffer()
         val tOut = Thread {
             try {
                 BufferedReader(InputStreamReader(process.inputStream)).use { br ->
@@ -350,14 +359,26 @@ class AdvancedAccess(private val context: Context) {
                 }
             } catch (_: Exception) {
             }
-        }
+        }.apply { isDaemon = true }
+        // Drain stderr so a chatty command cannot fill the pipe and stall until the timeout.
+        val tErr = Thread {
+            try {
+                process.errorStream.use { es -> val buf = ByteArray(4096); while (es.read(buf) >= 0) { } }
+            } catch (_: Exception) {
+            }
+        }.apply { isDaemon = true }
         tOut.start()
+        tErr.start()
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
             } else {
                 tOut.join(timeoutMs)
             }
+            // Let the reader finish what the exited process already wrote.
+            tOut.join(400)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         } catch (_: Exception) {
         }
         try {
@@ -365,7 +386,13 @@ class AdvancedAccess(private val context: Context) {
         } catch (_: Exception) {
         }
         try {
+            process.outputStream.close()
+        } catch (_: Exception) {
+        }
+        try {
             tOut.join(400)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         } catch (_: Exception) {
         }
         return out.toString().trim().ifEmpty { null }
@@ -393,7 +420,7 @@ class AdvancedAccess(private val context: Context) {
     }
 
     fun forceStopPackage(packageName: String): Boolean {
-        if (packageName.isBlank() || packageName.contains(' ')) return false
+        if (!MetricsParse.isValidPackageName(packageName)) return false
         if (!hasShizukuPermission()) return false
         val am = activityManager() ?: return false
         for (m in am.javaClass.methods.filter { it.name.contains("forceStop", ignoreCase = true) }) {
@@ -462,26 +489,17 @@ class AdvancedAccess(private val context: Context) {
         return pctFromStats(a, b)
     }
 
-    private fun pctFromStats(a: Pair<Long, Long>, b: Pair<Long, Long>): Pair<Float, Boolean>? {
-        val dTotal = b.first - a.first
-        val dIdle = b.second - a.second
-        if (dTotal <= 0L) return null
-        val busy = ((dTotal - dIdle).toFloat() / dTotal * 100f).coerceIn(0f, 100f)
-        return busy to true
-    }
+    private fun pctFromStats(
+        a: Pair<Long, Long>,
+        b: Pair<Long, Long>
+    ): Pair<Float, Boolean>? =
+        MetricsParse.cpuPercentFromDelta(a.first, a.second, b.first, b.second)?.let { it to true }
 
+    /** (idle, total) from the first aggregate `cpu ` line of [raw], or null. */
     private fun parseProcStat(raw: String?): Pair<Long, Long>? {
         if (raw.isNullOrBlank()) return null
-        val line = raw.lineSequence().firstOrNull { it.startsWith("cpu ") }
-            ?: raw.trim().takeIf { it.startsWith("cpu ") }
-            ?: return null
-        val parts = line.trim().split(Regex("\\s+"))
-        if (parts.size < 5) return null
-        val nums = parts.drop(1).mapNotNull { it.toLongOrNull() }
-        if (nums.size < 4) return null
-        val idle = nums[3] + nums.getOrElse(4) { 0L }
-        val total = nums.sum()
-        return total to idle
+        val line = raw.lineSequence().map { it.trim() }.firstOrNull { it.startsWith("cpu ") } ?: return null
+        return MetricsParse.parseProcStatLine(line)
     }
 
     companion object {
@@ -489,5 +507,7 @@ class AdvancedAccess(private val context: Context) {
         private const val TAG = "FernAdvanced"
         // Increment when ShellUserService API changes
         private const val BuildConfigVersion = 2
+        /** Re-issue a Shizuku bind only after this long without a connection callback. */
+        private const val BIND_RETRY_MS = 10_000L
     }
 }

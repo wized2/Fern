@@ -84,7 +84,6 @@ object SystemMetrics {
     @Volatile private var prevNetAt: Long = 0
 
     private val CPU_DIR = Regex("cpu\\d+")
-    private val WHITESPACE = Regex("\\s+")
 
     /** After this many consecutive failed reads a /proc file is treated as blocked. */
     private const val BLOCK_AFTER_FAILS = 3
@@ -207,7 +206,7 @@ object SystemMetrics {
             ?: return BatteryInfo(-1, false, null, "Unknown", null, null, "?", null)
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-        val pct = (level * 100) / scale
+        val pct = MetricsParse.batteryPercent(level, scale)
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
             status == BatteryManager.BATTERY_STATUS_FULL
@@ -239,9 +238,6 @@ object SystemMetrics {
         return BatteryInfo(pct, charging, temp, health, voltage, currentUa, tech, powerMw)
     }
 
-    private fun parseProcStatLine(line: String?): Pair<Long, Long>? =
-        MetricsParse.parseProcStatLine(line)
-
     /** First line of [path], or null. Tries two read paths; both fail the same way when SELinux blocks us. */
     private fun readFirstLine(path: String): String? {
         try {
@@ -256,7 +252,7 @@ object SystemMetrics {
     private fun readProcStat(): Pair<Long, Long>? {
         val now = SystemClock.elapsedRealtime()
         if (now < statBlockedUntil) return null
-        val parsed = parseProcStatLine(readFirstLine("/proc/stat"))
+        val parsed = MetricsParse.parseProcStatLine(readFirstLine("/proc/stat"))
         if (parsed != null) {
             statFails = 0
         } else if (++statFails >= BLOCK_AFTER_FAILS) {
@@ -286,34 +282,29 @@ object SystemMetrics {
             val (idle2, total2) = nowStat
             val pIdle = prevIdle
             val pTotal = prevTotal
-            if (pIdle >= 0L && pTotal > 0L && total2 > pTotal) {
-                val dTotal = total2 - pTotal
-                val dIdle = idle2 - pIdle
-                prevIdle = idle2
-                prevTotal = total2
-                if (dTotal > 0L) {
-                    val busy = ((dTotal - dIdle).toFloat() / dTotal * 100f).coerceIn(0f, 100f)
-                    return busy to true
+            if (pIdle >= 0L && pTotal > 0L) {
+                val pct = MetricsParse.cpuPercentFromDelta(pIdle, pTotal, idle2, total2)
+                if (pct != null) {
+                    prevIdle = idle2
+                    prevTotal = total2
+                    return pct to true
                 }
-            } else {
-                // Seed baselines; try a short dual sample only when we have no prior tick.
-                prevIdle = idle2
-                prevTotal = total2
-                try {
-                    Thread.sleep(180)
-                } catch (_: InterruptedException) { }
-                val second = readProcStat()
-                if (second != null) {
-                    val (idle3, total3) = second
-                    val dTotal = total3 - total2
-                    val dIdle = idle3 - idle2
-                    prevIdle = idle3
-                    prevTotal = total3
-                    if (dTotal > 0L) {
-                        val busy = ((dTotal - dIdle).toFloat() / dTotal * 100f).coerceIn(0f, 100f)
-                        return busy to true
-                    }
-                }
+            }
+            // No usable prior tick (first run, counter reset, or no jiffies elapsed):
+            // seed the baseline and take one short dual sample.
+            prevIdle = idle2
+            prevTotal = total2
+            try {
+                Thread.sleep(180)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+            val second = readProcStat()
+            if (second != null) {
+                val (idle3, total3) = second
+                prevIdle = idle3
+                prevTotal = total3
+                MetricsParse.cpuPercentFromDelta(idle2, total2, idle3, total3)?.let { return it to true }
             }
         }
         // dumpsys cpuinfo (may need DUMP permission; still try)
@@ -384,13 +375,7 @@ object SystemMetrics {
     private fun readLoadAvg(): FloatArray? {
         val now = SystemClock.elapsedRealtime()
         if (now < loadBlockedUntil) return null
-        val p = readFirstLine("/proc/loadavg")?.trim()?.split(WHITESPACE)
-        val parsed = if (p != null && p.size >= 3) {
-            val a = p[0].toFloatOrNull()
-            val b = p[1].toFloatOrNull()
-            val c = p[2].toFloatOrNull()
-            if (a != null && b != null && c != null) floatArrayOf(a, b, c) else null
-        } else null
+        val parsed = MetricsParse.parseLoadavg(readFirstLine("/proc/loadavg"))
         if (parsed != null) {
             loadFails = 0
         } else if (++loadFails >= BLOCK_AFTER_FAILS) {

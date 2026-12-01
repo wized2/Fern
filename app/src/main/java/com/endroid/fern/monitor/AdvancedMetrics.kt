@@ -1,6 +1,6 @@
 package com.endroid.fern.monitor
 
-import android.util.Log
+import android.os.SystemClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -146,7 +146,7 @@ class AdvancedMetrics(private val access: AdvancedAccess) {
     }
 
     private suspend fun ensureShell(): Boolean {
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (shellOkCached.get() && now - lastShellOkAt.get() < 20_000L) return true
         access.ensureUserService()
         var ok = access.probeShell()
@@ -170,101 +170,27 @@ class AdvancedMetrics(private val access: AdvancedAccess) {
                 "[ -n \"\$t\" ] && echo \"\$n|\$t\"; c=\$((c+1)); done",
             2_500
         ) ?: return emptyList()
-        val list = ArrayList<ThermalZone>(16)
-        for (line in out.lineSequence()) {
-            val parts = line.split('|', limit = 2)
-            if (parts.size < 2) continue
-            val milli = parts[1].trim().toLongOrNull() ?: continue
-            val c = if (milli > 200) milli / 1000f else milli.toFloat()
-            if (c < -50f || c > 120f) continue
-            list.add(ThermalZone(parts[0].trim().ifEmpty { "zone" }, c))
-        }
-        return list.sortedByDescending { it.tempC }.take(12)
+        return MetricsParse.parseThermalZones(out)
     }
 
     private suspend fun readPackageRss(): Map<String, Long> {
-        // One command only — prefer compact dumpsys -s
-        val raw = access.exec("dumpsys meminfo -s 2>/dev/null | head -n 80", 4_000)
-            ?: access.exec("ps -A -o NAME,RSS 2>/dev/null | head -n 120", 3_000)
-            ?: return emptyMap()
-        val fromDump = parseDumpsysMeminfo(raw)
+        // Prefer compact dumpsys -s; fall back to ps only if it yields nothing parsable
+        val dump = access.exec("dumpsys meminfo -s 2>/dev/null | head -n 80", 4_000)
+        val fromDump = MetricsParse.parseDumpsysMeminfo(dump)
         if (fromDump.isNotEmpty()) return fromDump
-        return parsePsRss(raw)
+        return MetricsParse.parsePsRss(access.exec("ps -A -o NAME,RSS 2>/dev/null | head -n 120", 3_000))
     }
 
     private suspend fun readCpuTop(): List<Pair<String, Float>> {
         val dump = access.exec("dumpsys cpuinfo 2>/dev/null | head -n 40", 4_000)
-        val fromDump = parseDumpsysCpuinfo(dump)
+        val fromDump = MetricsParse.parseDumpsysCpuinfo(dump)
         if (fromDump.isNotEmpty()) return fromDump
         val top = access.exec("top -b -n 1 -m 25 2>/dev/null", 3_500)
-        return parseTopCpu(top)
-    }
-
-    private fun parseDumpsysCpuinfo(raw: String?): List<Pair<String, Float>> {
-        if (raw.isNullOrBlank()) return emptyList()
-        val acc = LinkedHashMap<String, Float>()
-        // dumpsys cpuinfo lines vary by API; accept "12% 1234/com.pkg:svc" and "12% com.pkg"
-        val re = Regex(
-            """^\s*([\d.]+)%\s+(?:\d+/)?([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+){1,})"""
-        )
-        for (line in raw.lineSequence()) {
-            val m = re.find(line.trim()) ?: continue
-            val pct = m.groupValues[1].toFloatOrNull() ?: continue
-            val name = m.groupValues[2].substringBefore(':')
-            if (!name.contains('.')) continue
-            acc[name] = (acc[name] ?: 0f) + pct
-        }
-        return acc.entries.sortedByDescending { it.value }.take(30).map { it.key to it.value }
-    }
-
-    private fun parseTopCpu(raw: String?): List<Pair<String, Float>> {
-        if (raw.isNullOrBlank()) return emptyList()
-        val acc = LinkedHashMap<String, Float>()
-        for (line in raw.lineSequence()) {
-            val parts = line.trim().split(Regex("\\s+"))
-            if (parts.size < 9) continue
-            val pkg = parts.lastOrNull { it.contains('.') && it.matches(Regex("[a-zA-Z0-9._:]+")) } ?: continue
-            val pct = parts.getOrNull(8)?.replace("%", "")?.toFloatOrNull()
-                ?: parts.getOrNull(7)?.toFloatOrNull() ?: continue
-            if (pct <= 0f) continue
-            val name = pkg.substringBefore(':')
-            if (!name.contains('.')) continue
-            acc[name] = (acc[name] ?: 0f) + pct
-        }
-        return acc.entries.sortedByDescending { it.value }.take(30).map { it.key to it.value }
-    }
-
-    private fun parseDumpsysMeminfo(raw: String?): Map<String, Long> {
-        if (raw.isNullOrBlank()) return emptyMap()
-        val map = HashMap<String, Long>()
-        val re = Regex("""([\d,]+)\s*kB:\s*([a-zA-Z0-9._:]+)""", RegexOption.IGNORE_CASE)
-        for (line in raw.lineSequence()) {
-            val m = re.find(line) ?: continue
-            val kb = m.groupValues[1].replace(",", "").toLongOrNull() ?: continue
-            val pkg = m.groupValues[2].substringBefore(':')
-            if (!pkg.contains('.')) continue
-            map[pkg] = maxOf(map[pkg] ?: 0L, kb)
-        }
-        return map
-    }
-
-    private fun parsePsRss(raw: String?): Map<String, Long> {
-        if (raw.isNullOrBlank()) return emptyMap()
-        val map = HashMap<String, Long>()
-        for (line in raw.lineSequence()) {
-            val parts = line.trim().split(Regex("\\s+"))
-            if (parts.size < 2) continue
-            val name = parts[0].substringBefore(':')
-            val rss = parts.lastOrNull()?.toLongOrNull() ?: continue
-            if (!name.contains('.')) continue
-            map[name] = maxOf(map[name] ?: 0L, rss)
-        }
-        return map
+        return MetricsParse.parseTopCpu(top)
     }
 
     private suspend fun countProcesses(): Int {
-        val out = access.exec("ps -A 2>/dev/null | wc -l", 1_500) ?: return 0
-        return out.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
+        return MetricsParse.parseProcessCount(access.exec("ps -A 2>/dev/null | wc -l", 1_500))
     }
 
     private suspend fun readZramKb(): Long? {
@@ -272,20 +198,7 @@ class AdvancedMetrics(private val access: AdvancedAccess) {
             "cat /sys/block/zram0/mm_stat 2>/dev/null || cat /proc/swaps 2>/dev/null | head -n 3",
             1_500
         ) ?: return null
-        // mm_stat: orig_data_size compr_data_size ...
-        val first = out.lineSequence().firstOrNull()?.trim() ?: return null
-        val nums = first.split(Regex("\\s+")).mapNotNull { it.toLongOrNull() }
-        if (nums.isNotEmpty() && !first.contains("Filename")) {
-            return nums[0] / 1024L // bytes → approx kb for orig size
-        }
-        // swaps line: /dev/block/zram0 partition size used priority
-        for (line in out.lineSequence().drop(1)) {
-            val p = line.trim().split(Regex("\\s+"))
-            if (p.size >= 4 && p[0].contains("zram")) {
-                return p[3].toLongOrNull() // already KB on many kernels
-            }
-        }
-        return null
+        return MetricsParse.parseZramKb(out)
     }
 
     suspend fun forceStop(packageName: String, advancedEnabled: Boolean): Boolean {

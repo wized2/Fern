@@ -21,6 +21,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -93,7 +94,17 @@ class OverlayService : Service() {
         super.onCreate()
         prefs = Prefs(this)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        startAsForegroundQuiet()
+        try {
+            startAsForegroundQuiet()
+        } catch (_: Exception) {
+            // e.g. ForegroundServiceStartNotAllowedException after a background restart
+            stopSelf()
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            stopSelf()
+            return
+        }
         attachIsland()
         registerScreenReceiver()
         startTicking()
@@ -379,10 +390,12 @@ class OverlayService : Service() {
         }
 
         fun stop(ctx: Context) {
-            ctx.startService(Intent(ctx, OverlayService::class.java).setAction(ACTION_STOP))
+            // stopService avoids spawning (and foreground-promoting) a service just to stop it
+            ctx.stopService(Intent(ctx, OverlayService::class.java))
         }
 
         fun reload(ctx: Context) {
+            if (!Prefs(ctx).overlayEnabled) return
             ctx.startService(Intent(ctx, OverlayService::class.java).setAction(ACTION_RELOAD))
         }
     }
