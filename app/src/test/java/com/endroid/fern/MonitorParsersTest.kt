@@ -60,7 +60,7 @@ class MonitorParsersTest {
             "battery|31200\ncpu|-5000\nbad|abc\nnoval\nhuge|900000\nwhole|45\n|40000"
         )
         assertEquals(4, zones.size) // battery, cpu, whole, unnamed "zone"
-        assertEquals("battery", zones.first { it.tempC > 31f }.name)
+        assertEquals(31.2f, zones.first { it.name == "battery" }.tempC, 0.001f)
         assertEquals(-5f, zones.first { it.name == "cpu" }.tempC, 0.001f)
         assertEquals(45f, zones.first { it.name == "whole" }.tempC, 0.001f)
         assertTrue(zones.any { it.name == "zone" })
