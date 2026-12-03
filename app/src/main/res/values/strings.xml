@@ -44,4 +44,7 @@
     <string name="sensors_power">Power</string>
     <string name="loading_metrics">Loading system metrics</string>
     <string name="refresh_now">Refresh now</string>
+    <string name="tile_overlay_label">Floating stats</string>
+    <string name="shortcut_details">Details</string>
+    <string name="shortcut_apps">Active apps</string>
 </resources>

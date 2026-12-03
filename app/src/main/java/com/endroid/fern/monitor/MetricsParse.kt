@@ -5,6 +5,24 @@ package com.endroid.fern.monitor
  */
 object MetricsParse {
 
+    /**
+     * Minutes until the battery is empty (discharging) or full (charging), from the charge counter
+     * (µAh), level (%), and instantaneous current (µA, sign ignored because OEMs disagree).
+     * Null when the inputs are missing, implausible, or too noisy to trust.
+     */
+    fun batteryTimeEstimateMinutes(chargeUah: Long?, percent: Int, currentUa: Int?, charging: Boolean): Int? {
+        if (chargeUah == null || currentUa == null) return null
+        if (percent !in 1..100) return null
+        // 100 mAh to 20 Ah: anything else is a unit mix-up (mAh or nAh reported as µAh)
+        if (chargeUah < 100_000L || chargeUah > 20_000_000L) return null
+        val draw = if (currentUa < 0) -currentUa.toLong() else currentUa.toLong()
+        if (draw < 20_000L) return null // under 20 mA the reading is mostly noise
+        val remainingUah = if (charging) chargeUah * 100L / percent - chargeUah else chargeUah
+        if (remainingUah <= 0L) return 0
+        val minutes = remainingUah * 60L / draw
+        return if (minutes > 99L * 60L) null else minutes.toInt()
+    }
+
     private val PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
     private val WHITESPACE = Regex("\\s+")
     private val MEM_TOTAL = Regex("""MemTotal:\s+(\d+)""")

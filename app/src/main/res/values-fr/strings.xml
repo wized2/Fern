@@ -40,4 +40,7 @@
     <string name="sensors_power">Consommation</string>
     <string name="loading_metrics">Chargement des mesures système</string>
     <string name="refresh_now">Actualiser maintenant</string>
+    <string name="tile_overlay_label">Stats flottantes</string>
+    <string name="shortcut_details">Détails</string>
+    <string name="shortcut_apps">Apps actives</string>
 </resources>

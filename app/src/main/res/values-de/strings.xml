@@ -40,4 +40,7 @@
     <string name="sensors_power">Stromverbrauch</string>
     <string name="loading_metrics">Systemwerte werden geladen</string>
     <string name="refresh_now">Jetzt aktualisieren</string>
+    <string name="tile_overlay_label">Schwebende Werte</string>
+    <string name="shortcut_details">Details</string>
+    <string name="shortcut_apps">Aktive Apps</string>
 </resources>

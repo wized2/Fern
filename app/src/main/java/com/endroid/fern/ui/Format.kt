@@ -30,6 +30,11 @@ internal fun relativeTime(deltaMs: Long): String {
     }
 }
 
+internal fun formatMinutes(minutes: Int): String {
+    val m = minutes.coerceAtLeast(0)
+    return if (m < 60) "$m min" else "${m / 60} h ${m % 60} min"
+}
+
 internal fun formatDuration(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return when {
