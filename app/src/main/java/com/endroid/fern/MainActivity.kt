@@ -15,6 +15,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.endroid.fern.data.ThemeMode
 import androidx.compose.runtime.getValue
 import com.endroid.fern.ui.FernApp
+import com.endroid.fern.ui.DEST_APPS
+import com.endroid.fern.ui.DEST_DETAILS
+import com.endroid.fern.ui.EXTRA_DESTINATION
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import rikka.shizuku.Shizuku
 import com.endroid.fern.monitor.AdvancedAccess
 import android.appwidget.AppWidgetManager
@@ -166,14 +172,39 @@ class MainActivity : ComponentActivity() {
                     elevatedProfile = elevatedProfile,
                     onElevatedProfile = viewModel::setElevatedProfile,
                     elevatedIntervalSec = elevatedIntervalSec,
-                    onElevatedInterval = viewModel::setElevatedIntervalSec
+                    onElevatedInterval = viewModel::setElevatedIntervalSec,
+                    initialDestination = intent?.getStringExtra(EXTRA_DESTINATION)
                 )
             }
         }
     }
 
+    private fun publishShortcuts() {
+        try {
+            fun shortcut(id: String, label: Int, dest: String) = ShortcutInfoCompat.Builder(this, id)
+                .setShortLabel(getString(label))
+                .setIcon(IconCompat.createWithResource(this, R.drawable.ic_tile_overlay))
+                .setIntent(
+                    Intent(this, MainActivity::class.java)
+                        .setAction(Intent.ACTION_VIEW)
+                        .putExtra(EXTRA_DESTINATION, dest)
+                )
+                .build()
+            ShortcutManagerCompat.setDynamicShortcuts(
+                this,
+                listOf(
+                    shortcut("details", R.string.shortcut_details, DEST_DETAILS),
+                    shortcut("apps", R.string.shortcut_apps, DEST_APPS)
+                )
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not publish shortcuts", e)
+        }
+    }
+
     override fun onStart() {
         super.onStart()
+        publishShortcuts()
         viewModel.startSampling()
         viewModel.refreshElevatedStatus()
     }

@@ -74,6 +74,10 @@ import com.endroid.fern.monitor.ElevatedStatus
 import com.endroid.fern.monitor.SystemSnapshot
 import com.endroid.fern.ui.theme.DefaultSeedColor
 
+const val DEST_DETAILS = "details"
+const val DEST_APPS = "apps"
+const val EXTRA_DESTINATION = "com.endroid.fern.DESTINATION"
+
 internal enum class Tab { Home, Details, ActiveApps, More }
 
 /** Nested destinations opened from the More tab. */
@@ -126,9 +130,18 @@ fun FernApp(
     elevatedIntervalSec: Int = 5,
     onElevatedInterval: (Int) -> Unit = {},
     avgCpu: Float = 0f,
-    avgRam: Float = 0f
+    avgRam: Float = 0f,
+    initialDestination: String? = null
 ) {
-    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
+    var tab by rememberSaveable {
+        mutableStateOf(
+            when (initialDestination) {
+                DEST_DETAILS -> Tab.Details
+                DEST_APPS -> Tab.ActiveApps
+                else -> Tab.Home
+            }
+        )
+    }
     var moreSub by rememberSaveable { mutableStateOf(MoreSub.None) }
     val navHaptic = LocalHapticFeedback.current
     fun selectTab(next: Tab) {

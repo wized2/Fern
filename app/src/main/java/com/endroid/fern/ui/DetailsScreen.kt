@@ -138,6 +138,9 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             s.batteryCurrentUa?.let {
                 SpecRow("Current", String.format("%+.0f mA", it / 1000f))
             }
+            s.batteryTimeEstimateMin?.let {
+                SpecRow(if (s.batteryCharging) "Time to full" else "Time left", "about ${formatMinutes(it)}")
+            }
         }
 
         DetailSection(icon = Icons.Default.PhoneAndroid, title = "Display & device", index = 4) {

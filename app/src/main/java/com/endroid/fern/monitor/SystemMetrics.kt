@@ -73,7 +73,9 @@ data class SystemSnapshot(
     /** ActivityManager reports system under memory pressure. */
     val lowMemory: Boolean = false,
     /** Approx battery power in mW (voltage × current); null if unknown. */
-    val batteryPowerMw: Float? = null
+    val batteryPowerMw: Float? = null,
+    /** Minutes to empty (discharging) or to full (charging); null when it cannot be trusted. */
+    val batteryTimeEstimateMin: Int? = null
 )
 
 object SystemMetrics {
@@ -186,7 +188,10 @@ object SystemMetrics {
             externalStorageFreeGb = ext?.first,
             externalStorageTotalGb = ext?.second,
             lowMemory = lowMem,
-            batteryPowerMw = battery.powerMw
+            batteryPowerMw = battery.powerMw,
+            batteryTimeEstimateMin = MetricsParse.batteryTimeEstimateMinutes(
+                battery.chargeUah?.toLong(), battery.pct, battery.currentUa, battery.charging
+            )
         )
     }
 
@@ -198,7 +203,8 @@ object SystemMetrics {
         val voltageMv: Int?,
         val currentUa: Int?,
         val technology: String,
-        val powerMw: Float? = null
+        val powerMw: Float? = null,
+        val chargeUah: Int? = null
     )
 
     private fun readBattery(context: Context): BatteryInfo {
@@ -224,18 +230,21 @@ object SystemMetrics {
         val voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1).takeIf { it > 0 }
         val tech = intent.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY)?.takeIf { it.isNotBlank() } ?: "?"
         var currentUa: Int? = null
+        var chargeUah: Int? = null
         try {
             val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
             if (bm != null) {
                 val ua = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
                 if (ua != Int.MIN_VALUE && ua != 0) currentUa = ua
+                val cc = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+                if (cc != Int.MIN_VALUE && cc > 0) chargeUah = cc
             }
         } catch (_: Exception) { }
         val powerMw = if (voltage != null && currentUa != null) {
             // µA × mV → mW: (ua/1000) * (mv/1000) * 1000 = ua * mv / 1e6 * 1000 = ua*mv/1000
             (currentUa.toLong() * voltage.toLong()) / 1000f
         } else null
-        return BatteryInfo(pct, charging, temp, health, voltage, currentUa, tech, powerMw)
+        return BatteryInfo(pct, charging, temp, health, voltage, currentUa, tech, powerMw, chargeUah)
     }
 
     /** First line of [path], or null. Tries two read paths; both fail the same way when SELinux blocks us. */
