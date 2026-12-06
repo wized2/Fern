@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.endroid.fern.monitor.AdvancedSnapshot
 import com.endroid.fern.monitor.ElevatedBackend
 import com.endroid.fern.monitor.ElevatedStatus
+import com.endroid.fern.monitor.InsightInputs
+import com.endroid.fern.monitor.InsightLevel
+import com.endroid.fern.monitor.Insights
 import com.endroid.fern.monitor.SystemSnapshot
 import kotlinx.coroutines.delay
 
@@ -67,6 +70,11 @@ internal fun HomeContent(
     avgCpu: Float = 0f,
     avgRam: Float = 0f
 ) {
+    val fahrenheit = TempUnit.fahrenheit
+    val pulse = remember(s, avgCpu, avgRam, fahrenheit) {
+        s?.let { snap -> Insights.evaluate(snap.toInsightInputs(avgCpu, avgRam)) { c -> TempUnit.fmt(c, 0) } }
+    }
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -76,14 +84,21 @@ internal fun HomeContent(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
+            PulseOrb(pulse?.level ?: InsightLevel.Good)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Overview",
+                    Insights.greeting(hour),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    pulse?.headline ?: "Taking your phone's pulse…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (pulse != null) levelColor(pulse.level) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 LiveStatus(lastUpdatedMs, s?.thermalLabel)
             }
@@ -111,20 +126,7 @@ internal fun HomeContent(
             LoadingSkeleton()
             return
         }
-        if (s.lowMemory) Reveal(0) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    "Low memory — system is under pressure",
-                    modifier = Modifier.padding(12.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-        }
+        if (pulse != null) Reveal(0) { InsightsCard(pulse) }
         s.batteryTimeEstimateMin?.let { mins ->
             Reveal(0) {
                 Card(
@@ -270,7 +272,22 @@ internal fun HomeContent(
     }
 }
 
-/** Freshness + thermal line under the Overview title; owns the 1 Hz ticker so only it recomposes. */
+private fun SystemSnapshot.toInsightInputs(avgCpu: Float, avgRam: Float) = InsightInputs(
+    ramPercent = ramPercent,
+    storagePercent = storagePercent,
+    batteryPercent = batteryPercent,
+    charging = batteryCharging,
+    tempC = batteryTempC,
+    thermalLabel = thermalLabel,
+    batteryHealth = batteryHealth,
+    lowMemory = lowMemory,
+    uptimeHours = uptimeHours,
+    avgCpu = avgCpu,
+    avgRam = avgRam,
+    cycleCount = batteryCycleCount,
+)
+
+/** Freshness + thermal line under the greeting; owns the 1 Hz ticker so only it recomposes. */
 @Composable
 private fun LiveStatus(lastUpdatedMs: Long, thermalLabel: String?) {
     var nowTick by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -288,7 +305,7 @@ private fun LiveStatus(lastUpdatedMs: Long, thermalLabel: String?) {
             else -> "Updated ${sec / 60}m ago"
         }
     } else {
-        "Connecting…"
+        "Warming up…"
     }
     val thermal = thermalLabel?.takeIf { it.isNotBlank() && !it.equals("Unknown", true) && !it.equals("None", true) && it != "—" }
     val thermalHot = thermal != null && (

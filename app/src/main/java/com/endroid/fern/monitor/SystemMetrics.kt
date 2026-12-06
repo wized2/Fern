@@ -75,7 +75,9 @@ data class SystemSnapshot(
     /** Approx battery power in mW (voltage × current); null if unknown. */
     val batteryPowerMw: Float? = null,
     /** Minutes to empty (discharging) or to full (charging); null when it cannot be trusted. */
-    val batteryTimeEstimateMin: Int? = null
+    val batteryTimeEstimateMin: Int? = null,
+    /** Charge cycles the battery has been through (Android 14+ on supported devices); null when not reported. */
+    val batteryCycleCount: Int? = null
 )
 
 /** Re-reads a slow-changing value at most once per [ttlMs]. */
@@ -211,6 +213,7 @@ object SystemMetrics {
             externalStorageTotalGb = ext?.second,
             lowMemory = lowMem,
             batteryPowerMw = battery.powerMw,
+            batteryCycleCount = battery.cycleCount,
             batteryTimeEstimateMin = MetricsParse.batteryTimeEstimateMinutes(
                 battery.chargeUah?.toLong(), battery.pct, battery.currentUa, battery.charging
             )
@@ -226,7 +229,8 @@ object SystemMetrics {
         val currentUa: Int?,
         val technology: String,
         val powerMw: Float? = null,
-        val chargeUah: Int? = null
+        val chargeUah: Int? = null,
+        val cycleCount: Int? = null
     )
 
     private fun readBattery(context: Context): BatteryInfo {
@@ -266,7 +270,9 @@ object SystemMetrics {
             // µA × mV → mW: (ua/1000) * (mv/1000) * 1000 = ua * mv / 1e6 * 1000 = ua*mv/1000
             (currentUa.toLong() * voltage.toLong()) / 1000f
         } else null
-        return BatteryInfo(pct, charging, temp, health, voltage, currentUa, tech, powerMw, chargeUah)
+        // BatteryManager.EXTRA_CYCLE_COUNT (Android 14+); read by key so older systems simply return -1.
+        val cycles = intent.getIntExtra("android.os.extra.CYCLE_COUNT", -1).takeIf { it > 0 }
+        return BatteryInfo(pct, charging, temp, health, voltage, currentUa, tech, powerMw, chargeUah, cycles)
     }
 
     /** First line of [path], or null. Tries two read paths; both fail the same way when SELinux blocks us. */

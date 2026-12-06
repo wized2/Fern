@@ -26,10 +26,11 @@ object AlertNotifier {
         ram = prefs.alertRamPercent,
         tempC = prefs.alertTempC,
         batteryLow = prefs.alertBatteryLow,
+        chargeLimit = prefs.alertChargeLimit,
     )
 
     fun fire(ctx: Context, prefs: Prefs, ev: AlertEvent, now: Long = System.currentTimeMillis()): Outcome {
-        if (!AlertRules.cooldownOk(prefs.lastAlertAt(ev.kind.name), now)) return Outcome.SUPPRESSED
+        if (!AlertRules.cooldownOk(prefs.lastAlertAt(ev.kind.name), now, ev.kind.cooldownMs)) return Outcome.SUPPRESSED
         prefs.setLastAlertAt(ev.kind.name, now)
         TrendStore.appendAlert(ctx, AlertLogEntry(now, ev.kind, ev.message))
         if (!prefs.notifyAlerts || !canNotify(ctx)) return Outcome.LOGGED
@@ -72,7 +73,7 @@ object AlertNotifier {
         if (nm.getNotificationChannel(CHANNEL) != null) return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Alerts", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "CPU, memory, temperature and battery alerts"
+                description = "CPU, memory, temperature, battery and charge reminders"
             }
         )
     }

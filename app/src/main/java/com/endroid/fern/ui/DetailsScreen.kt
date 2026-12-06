@@ -165,6 +165,7 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             SpecRow("Level", "${s.batteryPercent}%")
             SpecRow("Status", if (s.batteryCharging) "Charging" else "Discharging")
             SpecRow("Health", s.batteryHealth.ifBlank { "—" })
+            s.batteryCycleCount?.let { SpecRow("Charge cycles", "$it") }
             SpecRow("Technology", s.batteryTechnology.ifBlank { "—" })
             s.batteryTempC?.let { SpecRow("Temperature", TempUnit.fmt(it)) }
             s.batteryVoltageMv?.let { SpecRow("Voltage", String.format("%.2f V", it / 1000f)) }

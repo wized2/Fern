@@ -217,6 +217,13 @@ class Prefs(context: Context) {
             p.edit().putInt("alert_battery_low", v.coerceIn(0, 50)).apply()
         }
 
+    /** 0 = off. While charging, remind me to unplug at/above this %. */
+    var alertChargeLimit: Int
+        get() = p.getInt("alert_charge_limit", 0).coerceIn(0, 100)
+        set(v) {
+            p.edit().putInt("alert_charge_limit", v.coerceIn(0, 100)).apply()
+        }
+
     /** Post real notifications for alerts (otherwise they are only logged and toasted). */
     var notifyAlerts: Boolean
         get() = p.getBoolean("notify_alerts", true)
