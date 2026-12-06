@@ -346,7 +346,7 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun maybeAlert(snap: SystemSnapshot) {
-        val ev = AlertRules.evaluate(
+        val events = AlertRules.evaluateAll(
             cpu = if (snap.cpuAvailable) snap.cpuPercent else -1f,
             ram = snap.ramPercent,
             tempC = snap.batteryTempC,
@@ -354,13 +354,21 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
             charging = snap.batteryCharging,
             lowMemory = snap.lowMemory,
             limits = AlertNotifier.limits(prefs),
-        ) ?: return
-        val outcome = AlertNotifier.fire(getApplication(), prefs, ev)
-        if (outcome == AlertNotifier.Outcome.SUPPRESSED) return
-        _alertMessage.value = ev.message
-        // A posted notification already tells the user; fall back to a toast when it could not be shown.
-        if (outcome == AlertNotifier.Outcome.LOGGED) {
-            Toast.makeText(getApplication(), ev.message, Toast.LENGTH_SHORT).show()
+        )
+        if (events.isEmpty()) return
+        // File IO (alert log) must not run on the main thread.
+        viewModelScope.launch(Dispatchers.IO) {
+            for (ev in events) {
+                val outcome = AlertNotifier.fire(getApplication(), prefs, ev)
+                if (outcome == AlertNotifier.Outcome.SUPPRESSED) continue
+                withContext(Dispatchers.Main) {
+                    _alertMessage.value = ev.message
+                    // A posted notification already tells the user; toast only when it could not be shown.
+                    if (outcome == AlertNotifier.Outcome.LOGGED) {
+                        Toast.makeText(getApplication(), ev.message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
         }
     }
 
@@ -447,6 +455,8 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
             ram = _historyRam.value,
             battery = _historyBattery.value,
             intervalMs = interval,
+            startEpochMs = System.currentTimeMillis() -
+                maxOf(_historyCpu.value.size, _historyRam.value.size, _historyBattery.value.size).toLong() * interval,
         )
     }
 

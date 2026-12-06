@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -64,8 +65,8 @@ internal fun SensorsContent() {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            items(sensors, key = { "${it.name}|${it.type}|${it.vendor}" }) { sensor ->
-                val key = "${sensor.name}|${sensor.type}|${sensor.vendor}"
+            itemsIndexed(sensors, key = { i, it -> "$i|${it.name}|${it.type}|${it.vendor}" }) { i, sensor ->
+                val key = "$i|${sensor.name}|${sensor.type}|${sensor.vendor}"
                 val open = expanded == key
                 Card(
                     colors = CardDefaults.cardColors(

@@ -144,7 +144,7 @@ internal fun Gauge(
                     )
                 }
                 Text(
-                    String.format("%.0f%%", a * 100f),
+                    String.format("%.0f%%", percent.coerceIn(0f, 100f)),
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface

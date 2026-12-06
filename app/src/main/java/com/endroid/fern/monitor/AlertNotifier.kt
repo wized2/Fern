@@ -29,10 +29,8 @@ object AlertNotifier {
     )
 
     fun fire(ctx: Context, prefs: Prefs, ev: AlertEvent, now: Long = System.currentTimeMillis()): Outcome {
-        val last = AlertKind.values().firstOrNull { it.name == prefs.lastAlertKind }
-        if (!AlertRules.allowed(ev.kind, last, prefs.lastAlertAt, now)) return Outcome.SUPPRESSED
-        prefs.lastAlertKind = ev.kind.name
-        prefs.lastAlertAt = now
+        if (!AlertRules.cooldownOk(prefs.lastAlertAt(ev.kind.name), now)) return Outcome.SUPPRESSED
+        prefs.setLastAlertAt(ev.kind.name, now)
         TrendStore.appendAlert(ctx, AlertLogEntry(now, ev.kind, ev.message))
         if (!prefs.notifyAlerts || !canNotify(ctx)) return Outcome.LOGGED
         return try {

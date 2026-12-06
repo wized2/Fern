@@ -40,6 +40,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -91,6 +94,7 @@ internal fun ActiveAppsContent(
     var apps by remember { mutableStateOf<List<ActiveApp>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var loadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val haptic = LocalHapticFeedback.current
 
     fun refresh() {
@@ -99,7 +103,8 @@ internal fun ActiveAppsContent(
             apps = emptyList()
             return
         }
-        scope.launch {
+        loadJob?.cancel()
+        loadJob = scope.launch {
             loading = true
             apps = runCatching { repo.load(window, showSystem) }.getOrElse { emptyList() }
             loading = false
@@ -119,11 +124,13 @@ internal fun ActiveAppsContent(
     LaunchedEffect(window, showSystem) { refresh() }
 
     // Auto-refresh while visible
-    LaunchedEffect(hasAccess, window, showSystem) {
+    LaunchedEffect(hasAccess, window, showSystem, lifecycleOwner) {
         if (!hasAccess) return@LaunchedEffect
-        while (true) {
-            kotlinx.coroutines.delay(5_000)
-            apps = runCatching { repo.load(window, showSystem) }.getOrElse { apps }
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                kotlinx.coroutines.delay(5_000)
+                apps = runCatching { repo.load(window, showSystem) }.getOrElse { apps }
+            }
         }
     }
 
@@ -382,13 +389,14 @@ internal fun ActiveAppRow(
     onForceStop: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val iconPainter = remember(app.packageName) {
-        try {
-            val d = context.packageManager.getApplicationIcon(app.packageName)
-            val bmp = d.toBitmap(96, 96)
-            BitmapPainter(bmp.asImageBitmap())
-        } catch (_: Exception) {
-            null
+    val iconPainter by produceState<BitmapPainter?>(initialValue = null, app.packageName) {
+        value = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val d = context.packageManager.getApplicationIcon(app.packageName)
+                BitmapPainter(d.toBitmap(96, 96).asImageBitmap())
+            } catch (_: Exception) {
+                null
+            }
         }
     }
     val now = System.currentTimeMillis()
@@ -413,9 +421,10 @@ internal fun ActiveAppRow(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (iconPainter != null) {
+            val icon = iconPainter
+            if (icon != null) {
                 Image(
-                    painter = iconPainter,
+                    painter = icon,
                     contentDescription = null,
                     modifier = Modifier
                         .size(40.dp)

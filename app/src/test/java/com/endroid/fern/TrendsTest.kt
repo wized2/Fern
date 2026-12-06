@@ -128,10 +128,56 @@ class TrendsTest {
     @Test
     fun cooldownIsPerKind() {
         val t = 1_000_000L
-        assertFalse(AlertRules.allowed(AlertKind.CPU, AlertKind.CPU, t, t + 60_000L))
-        assertTrue(AlertRules.allowed(AlertKind.RAM, AlertKind.CPU, t, t + 60_000L))
-        assertTrue(AlertRules.allowed(AlertKind.CPU, AlertKind.CPU, t, t + AlertRules.COOLDOWN_MS))
-        assertTrue(AlertRules.allowed(AlertKind.CPU, null, 0L, t))
+        assertFalse(AlertRules.cooldownOk(t, t + 60_000L))
+        assertTrue(AlertRules.cooldownOk(t, t + AlertRules.COOLDOWN_MS))
+        assertTrue(AlertRules.cooldownOk(0L, t))
+        assertTrue(AlertRules.cooldownOk(t + 5000L, t)) // clock went backwards
+    }
+
+    @Test
+    fun evaluateAllReturnsEveryAlertInPriorityOrder() {
+        val all = AlertRules.evaluateAll(95f, 90f, 46f, 10, false, true, limits)
+        assertEquals(
+            listOf(AlertKind.TEMP, AlertKind.CPU, AlertKind.RAM, AlertKind.BATTERY_LOW, AlertKind.LOW_MEMORY),
+            all.map { it.kind }
+        )
+        assertTrue(AlertRules.evaluateAll(10f, 10f, 30f, 80, false, false, limits).isEmpty())
+    }
+
+    @Test
+    fun chargeSessionsGroupAndFilter() {
+        val b = 1_000_000_000L
+        val pts = listOf(
+            pt(b, 20, charging = true, temp = 30f),
+            pt(b + 20 * min, 40, charging = true, temp = 34f),
+            pt(b + 40 * min, 60, charging = true, temp = 32f),
+            pt(b + 50 * min, 58), // unplugged
+            pt(b + 100 * min, 50, charging = true), // lone point: too short
+            pt(b + 300 * min, 30, charging = true),
+            pt(b + 330 * min, 50, charging = true),
+        )
+        val s = Trends.chargeSessions(pts)
+        assertEquals(2, s.size)
+        assertEquals(30, s[0].startPct)
+        assertEquals(50, s[0].endPct)
+        assertEquals(20, s[1].startPct)
+        assertEquals(60, s[1].endPct)
+        assertEquals(32f, s[1].avgTempC!!, 0.01f)
+    }
+
+    @Test
+    fun csvExportHasHeaderAndEmptyUnknowns() {
+        val csv = Trends.toCsv(listOf(pt(2000L, 50, cpu = -1f), pt(1000L, 60, charging = true, cpu = 12f)))
+        val lines = csv.trim().lines()
+        assertEquals("epoch_ms,cpu_percent,ram_percent,battery_percent,battery_temp_c,charging", lines[0])
+        assertEquals("1000,12.0,50.0,60,30.0,1", lines[1])
+        assertEquals("2000,,50.0,50,30.0,0", lines[2])
+    }
+
+    @Test
+    fun bucketsKeepBackgroundSamplesReadable() {
+        assertEquals(12, Trends.bucketsFor(TrendRange.H1))
+        assertTrue(TrendRange.H1.ms / Trends.bucketsFor(TrendRange.H1) >= 5 * min)
     }
 
     @Test

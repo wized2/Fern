@@ -16,6 +16,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import android.content.Intent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,21 +62,37 @@ internal fun TrendsContent() {
         points = p
         alerts = a
     }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(30_000L)
-            tick++
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(lifecycleOwner) {
+        // Only reload while the screen is actually visible.
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(30_000L)
+                tick++
+            }
         }
     }
 
     val now = System.currentTimeMillis()
-    val windowed = Trends.window(points, range, now)
-    val series = Trends.series(windowed, metric, range, now)
-    val stats = Trends.stats(windowed, metric)
-    val drain = Trends.drainPerHour(Trends.window(points, TrendRange.H6, now))
+    val windowed = remember(points, range, tick) { Trends.window(points, range, now) }
+    val series = remember(windowed, metric, range) {
+        Trends.series(windowed, metric, range, now, Trends.bucketsFor(range))
+    }
+    val stats = remember(windowed, metric) { Trends.stats(windowed, metric) }
+    val drain = remember(points, tick) { Trends.drainPerHour(Trends.window(points, TrendRange.H6, now)) }
+    val sessions = remember(points) { Trends.chargeSessions(points).take(5) }
     val lastBattery = points.lastOrNull { it.battery >= 0 }
+    val ageMs = if (lastBattery == null) 0L else now - lastBattery.t
+    val stale = ageMs > 60 * 60_000L
     val lastCharging = lastBattery?.charging == true
-    val left = if (lastCharging) null else Trends.remainingLabel(lastBattery?.battery ?: -1, drain)
+    val left = if (lastCharging || stale) null else Trends.remainingLabel(lastBattery?.battery ?: -1, drain)
+    val limit = when (metric) {
+        TrendMetric.CPU -> prefs.alertCpuPercent.toFloat()
+        TrendMetric.RAM -> prefs.alertRamPercent.toFloat()
+        TrendMetric.TEMP -> prefs.alertTempC.toFloat()
+        TrendMetric.BATTERY -> prefs.alertBatteryLow.toFloat()
+    }.takeIf { it > 0f }
 
     fun fmt(v: Float): String =
         if (metric == TrendMetric.TEMP) TempUnit.fmt(v) else String.format(Locale.US, "%.0f%s", v, metric.unit)
@@ -93,6 +115,7 @@ internal fun TrendsContent() {
             when {
                 lastBattery == null -> Text("No history yet. Fern saves a point every minute while open" +
                     if (prefs.backgroundHistory) " and about every 15 minutes in the background." else ".")
+                stale -> Line("Last recorded", "${lastBattery.battery}% · ${formatDuration(ageMs)} ago")
                 lastCharging -> Line("Status", "Charging at ${lastBattery.battery}%")
                 else -> {
                     Line("Now", "${lastBattery.battery}%")
@@ -120,7 +143,7 @@ internal fun TrendsContent() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                TrendChart(series)
+                TrendChart(series, limit)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("−${range.label}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("now", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -129,6 +152,21 @@ internal fun TrendsContent() {
                 Line("Average", fmt(stats.avg))
                 Line("Max", fmt(stats.max))
                 Line("Samples", stats.count.toString())
+            }
+        }
+
+        Detail("Charging sessions") {
+            if (sessions.isEmpty()) {
+                Text("No charging sessions recorded yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                val df = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
+                sessions.forEach { c ->
+                    Line(
+                        df.format(Date(c.startT)),
+                        "${c.startPct}% → ${c.endPct}% · ${formatDuration(c.endT - c.startT)}" +
+                            (c.avgTempC?.let { " · " + TempUnit.fmt(it, 0) } ?: "")
+                    )
+                }
             }
         }
 
@@ -145,8 +183,10 @@ internal fun TrendsContent() {
                 }
                 OutlinedButton(
                     onClick = {
-                        TrendStore.clearAlerts(ctx)
-                        tick++
+                        scope.launch(Dispatchers.IO) {
+                            TrendStore.clearAlerts(ctx)
+                            withContext(Dispatchers.Main) { tick++ }
+                        }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Clear alert log") }
@@ -155,8 +195,23 @@ internal fun TrendsContent() {
 
         OutlinedButton(
             onClick = {
-                TrendStore.clearTrends(ctx, prefs)
-                tick++
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/csv"
+                    putExtra(Intent.EXTRA_SUBJECT, "Fern history")
+                    putExtra(Intent.EXTRA_TEXT, Trends.toCsv(points))
+                }
+                runCatching { ctx.startActivity(Intent.createChooser(send, "Export history")) }
+            },
+            enabled = points.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Export history as CSV") }
+
+        OutlinedButton(
+            onClick = {
+                scope.launch(Dispatchers.IO) {
+                    TrendStore.clearTrends(ctx, prefs)
+                    withContext(Dispatchers.Main) { tick++ }
+                }
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Clear saved history") }
@@ -165,12 +220,13 @@ internal fun TrendsContent() {
 
 /** Line chart that leaves real gaps where nothing was recorded. */
 @Composable
-private fun TrendChart(series: List<Float?>) {
+private fun TrendChart(series: List<Float?>, limit: Float?) {
     val line = MaterialTheme.colorScheme.primary
     val guide = MaterialTheme.colorScheme.outlineVariant
+    val limitColor = MaterialTheme.colorScheme.error
     val values = series.filterNotNull()
-    val lo = (values.minOrNull() ?: 0f)
-    val hi = (values.maxOrNull() ?: 1f)
+    val lo = minOf(values.minOrNull() ?: 0f, limit ?: Float.MAX_VALUE)
+    val hi = maxOf(values.maxOrNull() ?: 1f, limit ?: Float.MIN_VALUE)
     val pad = ((hi - lo) * 0.15f).coerceAtLeast(1f)
     val bottom = lo - pad
     val top = hi + pad
@@ -187,19 +243,26 @@ private fun TrendChart(series: List<Float?>) {
             val gy = size.height * g / 4f
             drawLine(guide, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f)
         }
+        if (limit != null) {
+            val ly = y(limit)
+            drawLine(
+                limitColor, Offset(0f, ly), Offset(size.width, ly), strokeWidth = 3f,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f, 10f))
+            )
+        }
         var prev: Offset? = null
+        var prevIdx = -100
         series.forEachIndexed { i, v ->
-            if (v == null) {
-                prev = null
-            } else {
+            if (v != null) {
                 val p = Offset(i * stepX, y(v))
                 val q = prev
-                if (q != null) {
+                // Connect across up to 2 empty buckets (15-minute background samples), break on real gaps.
+                if (q != null && i - prevIdx <= 3) {
                     drawLine(line, q, p, strokeWidth = 4f, cap = StrokeCap.Round)
-                } else {
-                    drawCircle(line, radius = 4f, center = p)
                 }
+                drawCircle(line, radius = 4f, center = p)
                 prev = p
+                prevIdx = i
             }
         }
     }

@@ -26,6 +26,19 @@ class RamWidgetProvider : AppWidgetProvider() {
 
 private enum class MetricKind { BATTERY, RAM }
 
+/** Pushes fresh values to every placed Battery and RAM widget (the system only refreshes them ~every 30 min). */
+fun refreshWidgets(context: Context) {
+    try {
+        val app = context.applicationContext
+        val mgr = AppWidgetManager.getInstance(app)
+        val bat = mgr.getAppWidgetIds(android.content.ComponentName(app, BatteryWidgetProvider::class.java))
+        val ram = mgr.getAppWidgetIds(android.content.ComponentName(app, RamWidgetProvider::class.java))
+        pushUpdate(app, mgr, bat, MetricKind.BATTERY)
+        pushUpdate(app, mgr, ram, MetricKind.RAM)
+    } catch (_: Exception) {
+    }
+}
+
 /** Build once and push to every id (identical content), never throwing out of the receiver. */
 private fun pushUpdate(
     context: Context,
