@@ -125,6 +125,23 @@ internal fun HomeContent(
                 )
             }
         }
+        s.batteryTimeEstimateMin?.let { mins ->
+            Reveal(0) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        (if (s.batteryCharging) "Full in about " else "Battery lasts about ") + formatMinutes(mins) +
+                            " · ${s.batteryPercent}%",
+                        modifier = Modifier.padding(12.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+        }
         Reveal(0) {
         Row(
             modifier = Modifier.fillMaxWidth(),

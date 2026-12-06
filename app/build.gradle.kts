@@ -12,8 +12,8 @@ android {
         applicationId = "com.endroid.fern"
         minSdk = 26
         targetSdk = 35
-        versionCode = 78
-        versionName = "1.13.0"
+        versionCode = 79
+        versionName = "1.14.0"
         resourceConfigurations += listOf("en", "es", "de", "fr", "pt-rBR")
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

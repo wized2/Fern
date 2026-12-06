@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,6 +53,7 @@ internal data class MoreItem(
 @Composable
 internal fun MoreContent(onOpen: (MoreSub) -> Unit) {
     val items = listOf(
+        MoreItem("Trends", "Battery, RAM, temp history · alert log", Icons.Default.ShowChart, MoreSub.Trends),
         MoreItem("Tests", "Run device tests", Icons.Default.Science, MoreSub.Tests),
         MoreItem("Sensors", "Sensors available on this device", Icons.Default.Sensors, MoreSub.Sensors),
         MoreItem("Settings", "Theme, refresh rate, screen", Icons.Default.Settings, MoreSub.Settings),

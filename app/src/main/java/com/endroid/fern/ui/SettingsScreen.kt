@@ -108,6 +108,12 @@ internal fun SettingsContent(
     val localPrefs = remember { com.endroid.fern.data.Prefs(ctx) }
     var alertCpu by remember { mutableIntStateOf(localPrefs.alertCpuPercent) }
     var alertTemp by remember { mutableIntStateOf(localPrefs.alertTempC) }
+    var alertBatLow by remember { mutableIntStateOf(localPrefs.alertBatteryLow) }
+    var notifyAlerts by remember { mutableStateOf(localPrefs.notifyAlerts) }
+    var backgroundHistory by remember { mutableStateOf(localPrefs.backgroundHistory) }
+    val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
 
     Column(
         modifier = Modifier
@@ -454,7 +460,7 @@ internal fun SettingsContent(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Alerts", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    "Local only — toast when thresholds are hit (min 45s between alerts).",
+                    "Local only. Alerts show as a notification and are kept in the Alert log (More → Trends). The same kind of alert repeats at most every 10 minutes.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -477,6 +483,57 @@ internal fun SettingsContent(
                             label = { Text(if (v == 0) "Off" else "${v}°") }
                         )
                     }
+                }
+                Text("Battery low (unplugged) ≤ ${if (alertBatLow == 0) "off" else "$alertBatLow%"}", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0, 10, 15, 20).forEach { v ->
+                        androidx.compose.material3.FilterChip(
+                            selected = alertBatLow == v,
+                            onClick = { alertBatLow = v; localPrefs.alertBatteryLow = v },
+                            label = { Text(if (v == 0) "Off" else "$v%") }
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Notifications", modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = notifyAlerts,
+                        onCheckedChange = {
+                            notifyAlerts = it
+                            localPrefs.notifyAlerts = it
+                            if (it && android.os.Build.VERSION.SDK_INT >= 33 &&
+                                !com.endroid.fern.monitor.AlertNotifier.canNotify(ctx)
+                            ) {
+                                notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Record history in background")
+                        Text(
+                            "Saves battery, RAM and temperature about every 15 min while Fern is closed, so Trends covers the whole day. Alerts for those also work.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = backgroundHistory,
+                        onCheckedChange = {
+                            backgroundHistory = it
+                            localPrefs.backgroundHistory = it
+                            com.endroid.fern.monitor.TrendJobService.sync(ctx)
+                        }
+                    )
                 }
             }
         }

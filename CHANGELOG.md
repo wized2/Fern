@@ -2,6 +2,21 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.14.0
+
+**New**
+* **Trends** (More → Trends): battery, RAM, CPU and battery-temperature history for the last 1 h, 6 h, 24 h or 7 days, with min / average / max. History is saved on the device and survives closing the app
+* **Background history**: Fern records battery, RAM and temperature about every 15 minutes while closed (Settings → Alerts, can be turned off), so the charts cover the whole day
+* **Battery drain and time left**: drain per hour and an estimated time left on the Trends screen, and a "Battery lasts about…" strip on Home
+* **Real alert notifications**: CPU, RAM, battery temperature, low memory and the new "battery low" limit now post a notification (asks for permission on Android 13+), also from the background sampler
+* **Alert log**: every alert is kept with its time so you can see what happened while you were away
+
+**Changed**
+* The same kind of alert repeats at most every 10 minutes (was a 45 s toast)
+
+**Tests**
+* Unit tests for history encoding, windows, stats, drain, alert rules and the alert log
+
 ## 1.13.0
 
 **New**
