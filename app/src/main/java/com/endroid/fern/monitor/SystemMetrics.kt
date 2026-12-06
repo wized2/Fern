@@ -78,7 +78,29 @@ data class SystemSnapshot(
     val batteryTimeEstimateMin: Int? = null
 )
 
+/** Re-reads a slow-changing value at most once per [ttlMs]. */
+private class Ttl<T>(private val ttlMs: Long) {
+    private var at = Long.MIN_VALUE
+    private var value: T? = null
+
+    @Synchronized
+    fun get(load: () -> T): T {
+        val now = SystemClock.elapsedRealtime()
+        if (at == Long.MIN_VALUE || now - at >= ttlMs) {
+            value = load()
+            at = now
+        }
+        @Suppress("UNCHECKED_CAST")
+        return value as T
+    }
+}
+
 object SystemMetrics {
+
+    private val governorCache = Ttl<String>(5_000L)
+    private val displayCache = Ttl<DisplayInfo>(2_000L)
+    private val externalCache = Ttl<Pair<Float, Float>?>(30_000L)
+    @Volatile private var lastNetKBps = 0f
 
     @Volatile private var prevIdle: Long = -1
     @Volatile private var prevTotal: Long = -1
@@ -134,8 +156,8 @@ object SystemMetrics {
         val heapUsed = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)
         val heapMax = runtime.maxMemory() / (1024 * 1024)
         val thermal = readThermal(context)
-        val display = readDisplay(context)
-        val ext = readExternalStorage()
+        val display = displayCache.get { readDisplay(context) }
+        val ext = externalCache.get { readExternalStorage() }
 
         return SystemSnapshot(
             ramUsedMb = usedRam / (1024 * 1024),
@@ -180,7 +202,7 @@ object SystemMetrics {
             cpuCurMhz = if (freqs.isEmpty()) null
                 else (freqs.sumOf { it.second } / freqs.size / 1000L).toInt().coerceAtLeast(0),
             cpuCoreMhz = freqs.map { (it.second / 1000L).toInt() },
-            cpuGovernor = readCpuGovernor(),
+            cpuGovernor = governorCache.get { readCpuGovernor() },
             freeRamMb = availRam / (1024 * 1024),
             localeTag = java.util.Locale.getDefault().toLanguageTag(),
             timeZoneId = java.util.TimeZone.getDefault().id,
@@ -480,13 +502,18 @@ object SystemMetrics {
         val now = SystemClock.elapsedRealtime()
         val prevB = prevNetBytes
         val prevT = prevNetAt
+        if (prevB < 0 || prevT <= 0L || now <= prevT) {
+            prevNetBytes = bytes
+            prevNetAt = now
+            return 0f
+        }
+        val dtSec = (now - prevT) / 1000f
+        // A too-short window (e.g. manual refresh right after a tick) is noisy: keep the baseline and last value.
+        if (dtSec < 0.3f) return lastNetKBps
         prevNetBytes = bytes
         prevNetAt = now
-        if (prevB < 0 || prevT <= 0L || now <= prevT) return 0f
-        val dtSec = (now - prevT) / 1000f
-        if (dtSec < 0.05f) return 0f
         val dBytes = (bytes - prevB).coerceAtLeast(0L)
-        return (dBytes / 1024f) / dtSec
+        return ((dBytes / 1024f) / dtSec).also { lastNetKBps = it }
     }
 
 

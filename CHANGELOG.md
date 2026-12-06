@@ -2,6 +2,18 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.15.1
+
+**New**
+* Details: per-core CPU clock now shows as bars (relative to the max clock) instead of one line of text
+
+**Faster**
+* Governor, display info and external storage are cached for a few seconds instead of re-read every sample
+* Shizuku / package status checks run off the main thread (no UI stall if Shizuku hangs)
+
+**Fixed**
+* Tapping refresh right after a sample no longer skews CPU/network readings, and short windows no longer show a false 0 KB/s dip
+
 ## 1.15.0
 
 **New**
