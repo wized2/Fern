@@ -147,6 +147,10 @@ Stable releases are promoted from `beta` → `main`. Beta builds use package id 
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and PRs welcome — especially accessibility, OEM quirks, and chart polish.
 
+## How Fern is built
+
+Fern is developed with AI assistance (Claude Code). Changes go through pull requests, unit tests and CI builds, and the maintainer reviews and tests them before release. If a directory or list has a policy on AI-assisted code, please check it before listing Fern.
+
 ## License
 
 [MIT](LICENSE) · Project Endroid
