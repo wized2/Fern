@@ -125,6 +125,60 @@ object Trends {
         return (lostPct / hours).toFloat()
     }
 
+    /** Whole saved history as CSV (unknown readings left empty). */
+    fun toCsv(points: List<TrendPoint>): String {
+        val sb = StringBuilder("epoch_ms,cpu_percent,ram_percent,battery_percent,battery_temp_c,charging\n")
+        for (p in points.sortedBy { it.t }) {
+            sb.append(p.t).append(',')
+                .append(value(p, TrendMetric.CPU)?.let { String.format(Locale.US, "%.1f", it) } ?: "").append(',')
+                .append(value(p, TrendMetric.RAM)?.let { String.format(Locale.US, "%.1f", it) } ?: "").append(',')
+                .append(value(p, TrendMetric.BATTERY)?.let { it.toInt().toString() } ?: "").append(',')
+                .append(value(p, TrendMetric.TEMP)?.let { String.format(Locale.US, "%.1f", it) } ?: "").append(',')
+                .append(if (p.charging) 1 else 0).append('\n')
+        }
+        return sb.toString()
+    }
+
+    data class ChargeSession(val startT: Long, val endT: Long, val startPct: Int, val endPct: Int, val avgTempC: Float?)
+
+    /**
+     * Groups consecutive charging points (gaps over 30 min split sessions) into sessions of at least
+     * [minMs]. Newest first. Sessions that are still running are included.
+     */
+    fun chargeSessions(points: List<TrendPoint>, minMs: Long = 5 * 60_000L): List<ChargeSession> {
+        val out = ArrayList<ChargeSession>()
+        var cur = ArrayList<TrendPoint>()
+        fun flush() {
+            if (cur.size >= 2 && cur.last().t - cur.first().t >= minMs) {
+                val temps = cur.mapNotNull { value(it, TrendMetric.TEMP) }
+                out += ChargeSession(
+                    cur.first().t, cur.last().t,
+                    cur.first().battery, cur.last().battery,
+                    if (temps.isEmpty()) null else temps.average().toFloat()
+                )
+            }
+            cur = ArrayList()
+        }
+        for (p in points.sortedBy { it.t }) {
+            if (!p.charging || p.battery < 0) {
+                flush()
+            } else {
+                if (cur.isNotEmpty() && p.t - cur.last().t > 30 * 60_000L) flush()
+                cur.add(p)
+            }
+        }
+        flush()
+        return out.sortedByDescending { it.startT }
+    }
+
+    /** Bucket count that keeps buckets wide enough for 15-minute background samples to connect. */
+    fun bucketsFor(range: TrendRange): Int = when (range) {
+        TrendRange.H1 -> 12
+        TrendRange.H6 -> 36
+        TrendRange.H24 -> 48
+        TrendRange.D7 -> 56
+    }
+
     /** "5h 20m", "45m", or null when [percent] or [drainPerHour] cannot give a sensible answer. */
     fun remainingLabel(percent: Int, drainPerHour: Float?): String? {
         if (percent < 0 || drainPerHour == null || drainPerHour < 0.3f) return null
@@ -151,7 +205,34 @@ data class AlertLimits(val cpu: Int, val ram: Int, val tempC: Int, val batteryLo
 
 /** Pure alert decision shared by the foreground app and the background sampler. */
 object AlertRules {
-    /** Returns the most important alert for these readings, or null. Negative readings mean unknown. */
+    /** Every alert that applies to these readings, most important first. Negative readings mean unknown. */
+    fun evaluateAll(
+        cpu: Float,
+        ram: Float,
+        tempC: Float?,
+        battery: Int,
+        charging: Boolean,
+        lowMemory: Boolean,
+        limits: AlertLimits,
+    ): List<AlertEvent> {
+        val out = ArrayList<AlertEvent>(2)
+        if (limits.tempC > 0 && tempC != null && tempC >= limits.tempC) {
+            out += AlertEvent(AlertKind.TEMP, String.format(Locale.US, "Battery is %.1f°C (alert at %d°C)", tempC, limits.tempC))
+        }
+        if (limits.cpu > 0 && cpu >= limits.cpu) {
+            out += AlertEvent(AlertKind.CPU, String.format(Locale.US, "CPU at %.0f%% (alert at %d%%)", cpu, limits.cpu))
+        }
+        if (limits.ram > 0 && ram >= limits.ram) {
+            out += AlertEvent(AlertKind.RAM, String.format(Locale.US, "RAM at %.0f%% (alert at %d%%)", ram, limits.ram))
+        }
+        if (limits.batteryLow > 0 && !charging && battery in 0..limits.batteryLow) {
+            out += AlertEvent(AlertKind.BATTERY_LOW, "Battery at $battery% (alert at ${limits.batteryLow}%)")
+        }
+        if (lowMemory) out += AlertEvent(AlertKind.LOW_MEMORY, "Android reports low memory")
+        return out
+    }
+
+    /** The single most important alert, or null. */
     fun evaluate(
         cpu: Float,
         ram: Float,
@@ -160,24 +241,12 @@ object AlertRules {
         charging: Boolean,
         lowMemory: Boolean,
         limits: AlertLimits,
-    ): AlertEvent? = when {
-        limits.tempC > 0 && tempC != null && tempC >= limits.tempC ->
-            AlertEvent(AlertKind.TEMP, String.format(Locale.US, "Battery is %.1f°C (alert at %d°C)", tempC, limits.tempC))
-        limits.cpu > 0 && cpu >= limits.cpu ->
-            AlertEvent(AlertKind.CPU, String.format(Locale.US, "CPU at %.0f%% (alert at %d%%)", cpu, limits.cpu))
-        limits.ram > 0 && ram >= limits.ram ->
-            AlertEvent(AlertKind.RAM, String.format(Locale.US, "RAM at %.0f%% (alert at %d%%)", ram, limits.ram))
-        limits.batteryLow > 0 && !charging && battery in 0..limits.batteryLow ->
-            AlertEvent(AlertKind.BATTERY_LOW, "Battery at $battery% (alert at ${limits.batteryLow}%)")
-        lowMemory -> AlertEvent(AlertKind.LOW_MEMORY, "Android reports low memory")
-        else -> null
-    }
+    ): AlertEvent? = evaluateAll(cpu, ram, tempC, battery, charging, lowMemory, limits).firstOrNull()
 
     const val COOLDOWN_MS: Long = 10L * 60_000L
 
-    /** Same kind of alert is suppressed for [COOLDOWN_MS]; a different kind passes right away. */
-    fun allowed(kind: AlertKind, lastKind: AlertKind?, lastAt: Long, now: Long): Boolean =
-        lastKind != kind || now < lastAt || now - lastAt >= COOLDOWN_MS
+    /** Each kind has its own cooldown, so two alerts flipping back and forth cannot spam. */
+    fun cooldownOk(lastAt: Long, now: Long): Boolean = lastAt <= 0L || now < lastAt || now - lastAt >= COOLDOWN_MS
 }
 
 data class AlertLogEntry(val t: Long, val kind: AlertKind, val message: String)

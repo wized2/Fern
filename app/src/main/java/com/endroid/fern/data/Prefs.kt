@@ -237,15 +237,9 @@ class Prefs(context: Context) {
             p.edit().putLong("last_trend_at", v).apply()
         }
 
-    var lastAlertKind: String
-        get() = p.getString("last_alert_kind", "") ?: ""
-        set(v) {
-            p.edit().putString("last_alert_kind", v).apply()
-        }
+    fun lastAlertAt(kind: String): Long = p.getLong("alert_at_$kind", 0L)
 
-    var lastAlertAt: Long
-        get() = p.getLong("last_alert_at", 0L)
-        set(v) {
-            p.edit().putLong("last_alert_at", v).apply()
-        }
+    fun setLastAlertAt(kind: String, t: Long) {
+        p.edit().putLong("alert_at_$kind", t).apply()
+    }
 }

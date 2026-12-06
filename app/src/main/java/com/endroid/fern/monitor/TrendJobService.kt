@@ -20,11 +20,15 @@ import com.endroid.fern.data.Prefs
 class TrendJobService : JobService() {
 
     override fun onStartJob(params: JobParameters?): Boolean {
-        try {
-            sampleOnce(applicationContext)
-        } catch (_: Exception) {
-        }
-        return false
+        // JobService callbacks run on the main thread; sampling does file IO, so hop off it.
+        Thread {
+            try {
+                sampleOnce(applicationContext)
+            } catch (_: Exception) {
+            }
+            jobFinished(params, false)
+        }.start()
+        return true
     }
 
     override fun onStopJob(params: JobParameters?): Boolean = true
@@ -44,7 +48,7 @@ class TrendJobService : JobService() {
                 if (js.getPendingJob(JOB_ID) != null) return
                 val info = JobInfo.Builder(JOB_ID, ComponentName(app, TrendJobService::class.java))
                     .setPeriodic(15L * 60_000L)
-                    .setPersisted(false)
+                    .setPersisted(true)
                     .build()
                 js.schedule(info)
             } catch (_: Exception) {
@@ -69,11 +73,12 @@ class TrendJobService : JobService() {
             val ram = if (mi.totalMem > 0L) (mi.totalMem - mi.availMem).coerceAtLeast(0L) * 100f / mi.totalMem else -1f
 
             TrendStore.recordIfDue(ctx, prefs, TrendPoint(now, -1f, ram, battery, tempC ?: -99f, charging))
-            val ev = AlertRules.evaluate(
+            val events = AlertRules.evaluateAll(
                 cpu = -1f, ram = ram, tempC = tempC, battery = battery, charging = charging,
                 lowMemory = mi.lowMemory, limits = AlertNotifier.limits(prefs),
             )
-            if (ev != null) AlertNotifier.fire(ctx, prefs, ev, now)
+            for (ev in events) AlertNotifier.fire(ctx, prefs, ev, now)
+            com.endroid.fern.widget.refreshWidgets(ctx)
         }
     }
 }

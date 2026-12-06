@@ -2,6 +2,28 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.15.0
+
+**New**
+* **Charging sessions** in Trends: start and end %, duration and average temperature of your recent charges
+* **Export history as CSV** from Trends
+* **Alert limit line**: Trends draws your alert threshold as a dashed line on the chart
+* Home and Battery/RAM widgets now refresh every ~15 minutes from the background sampler, not every 30+
+
+**Fixed**
+* Alerts no longer repeat every tick when two kinds (for example CPU and low memory) alternate: each kind has its own 10-minute cooldown, and several alerts can fire together
+* Background history survives a reboot
+* Trends no longer shows a stale "Now" value after recording stopped, and background-only history draws connected lines
+* Possible crash in the Sensors list on devices that report duplicate sensors
+* Active Apps: stale loads can no longer overwrite a newer window selection; polling stops while the app is in the background
+* Session CSV export timestamps now end at "now" instead of the future
+
+**Faster**
+* No file IO on the main thread for alerts or the background sampler
+* App icons in Active Apps load off the main thread (no scroll jank)
+* Gauges no longer recompose every animation frame
+* Trends only refreshes while visible and caches its calculations
+
 ## 1.14.0
 
 **New**
