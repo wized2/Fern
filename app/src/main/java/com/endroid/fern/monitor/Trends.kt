@@ -191,17 +191,19 @@ object Trends {
 }
 
 /** What tripped an alert; [id] is stable so notifications can be replaced per kind. */
-enum class AlertKind(val id: Int, val title: String) {
+enum class AlertKind(val id: Int, val title: String, val cooldownMs: Long = AlertRules.COOLDOWN_MS) {
     CPU(9101, "High CPU"),
     RAM(9102, "High memory"),
     TEMP(9103, "Battery is hot"),
     LOW_MEMORY(9104, "Low memory"),
     BATTERY_LOW(9105, "Battery low"),
+    /** Reminder while charging: unplugging around 80% is gentler on the battery. */
+    CHARGE_LIMIT(9106, "Time to unplug", 30L * 60_000L),
 }
 
 data class AlertEvent(val kind: AlertKind, val message: String)
 
-data class AlertLimits(val cpu: Int, val ram: Int, val tempC: Int, val batteryLow: Int)
+data class AlertLimits(val cpu: Int, val ram: Int, val tempC: Int, val batteryLow: Int, val chargeLimit: Int = 0)
 
 /** Pure alert decision shared by the foreground app and the background sampler. */
 object AlertRules {
@@ -228,6 +230,9 @@ object AlertRules {
         if (limits.batteryLow > 0 && !charging && battery in 0..limits.batteryLow) {
             out += AlertEvent(AlertKind.BATTERY_LOW, "Battery at $battery% (alert at ${limits.batteryLow}%)")
         }
+        if (limits.chargeLimit > 0 && charging && battery >= limits.chargeLimit) {
+            out += AlertEvent(AlertKind.CHARGE_LIMIT, "Battery reached $battery%. Unplug now to be gentle on it (reminder at ${limits.chargeLimit}%)")
+        }
         if (lowMemory) out += AlertEvent(AlertKind.LOW_MEMORY, "Android reports low memory")
         return out
     }
@@ -246,7 +251,8 @@ object AlertRules {
     const val COOLDOWN_MS: Long = 10L * 60_000L
 
     /** Each kind has its own cooldown, so two alerts flipping back and forth cannot spam. */
-    fun cooldownOk(lastAt: Long, now: Long): Boolean = lastAt <= 0L || now < lastAt || now - lastAt >= COOLDOWN_MS
+    fun cooldownOk(lastAt: Long, now: Long, cooldownMs: Long = COOLDOWN_MS): Boolean =
+        lastAt <= 0L || now < lastAt || now - lastAt >= cooldownMs
 }
 
 data class AlertLogEntry(val t: Long, val kind: AlertKind, val message: String)

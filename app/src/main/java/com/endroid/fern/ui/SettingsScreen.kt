@@ -109,6 +109,7 @@ internal fun SettingsContent(
     var alertCpu by remember { mutableIntStateOf(localPrefs.alertCpuPercent) }
     var alertTemp by remember { mutableIntStateOf(localPrefs.alertTempC) }
     var alertBatLow by remember { mutableIntStateOf(localPrefs.alertBatteryLow) }
+    var alertCharge by remember { mutableIntStateOf(localPrefs.alertChargeLimit) }
     var notifyAlerts by remember { mutableStateOf(localPrefs.notifyAlerts) }
     var backgroundHistory by remember { mutableStateOf(localPrefs.backgroundHistory) }
     val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -490,6 +491,21 @@ internal fun SettingsContent(
                         androidx.compose.material3.FilterChip(
                             selected = alertBatLow == v,
                             onClick = { alertBatLow = v; localPrefs.alertBatteryLow = v },
+                            label = { Text(if (v == 0) "Off" else "$v%") }
+                        )
+                    }
+                }
+                Text("Charging reminder: unplug at ${if (alertCharge == 0) "off" else "$alertCharge%"}", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    "Staying between 20% and 80% is gentler on the battery over the years.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0, 80, 90, 95).forEach { v ->
+                        androidx.compose.material3.FilterChip(
+                            selected = alertCharge == v,
+                            onClick = { alertCharge = v; localPrefs.alertChargeLimit = v },
                             label = { Text(if (v == 0) "Off" else "$v%") }
                         )
                     }

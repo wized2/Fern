@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -107,11 +110,41 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
-                    s.cpuCoreMhz.mapIndexed { i, mhz -> "CPU$i ${formatMhz(mhz)}" }.joinToString("  ·  "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                val maxMhz = (s.cpuMaxMhz ?: s.cpuCoreMhz.maxOrNull() ?: 1).coerceAtLeast(1)
+                s.cpuCoreMhz.forEachIndexed { i, mhz ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "CPU$i",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(44.dp)
+                        )
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(8.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier
+                                    .fillMaxWidth((mhz.toFloat() / maxMhz).coerceIn(0.02f, 1f))
+                                    .height(8.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+                        }
+                        Text(
+                            formatMhz(mhz),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.width(72.dp).padding(start = 8.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End
+                        )
+                    }
+                }
             }
         }
 
@@ -132,6 +165,7 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             SpecRow("Level", "${s.batteryPercent}%")
             SpecRow("Status", if (s.batteryCharging) "Charging" else "Discharging")
             SpecRow("Health", s.batteryHealth.ifBlank { "—" })
+            s.batteryCycleCount?.let { SpecRow("Charge cycles", "$it") }
             SpecRow("Technology", s.batteryTechnology.ifBlank { "—" })
             s.batteryTempC?.let { SpecRow("Temperature", TempUnit.fmt(it)) }
             s.batteryVoltageMv?.let { SpecRow("Voltage", String.format("%.2f V", it / 1000f)) }

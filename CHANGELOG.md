@@ -2,6 +2,33 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.16.0
+
+**New**
+* **A friendlier Home**: Fern greets you by the time of day and a softly breathing badge shows how your phone is doing at a glance
+* **Insights**: plain-language notes instead of raw numbers, such as "Storage is almost full", "Running warm" or "Memory is under pressure", with what to do about it. Temperatures follow your °C / °F setting
+* **Charging reminder**: pick 80%, 90% or 95% in Settings and Fern nudges you to unplug (at most once every 30 minutes) to be gentle on the battery
+* **Charge cycles** in Details → Power, and a heads-up when the battery has done 800+ cycles (Android 14+ phones that report it)
+
+**Polish**
+* The low-memory banner is now one of the Insights, so Home is calmer
+* Warmer wording while Fern takes its first reading
+
+**Tests**
+* Unit tests for the insight rules, the charging reminder and its cooldown
+
+## 1.15.1
+
+**New**
+* Details: per-core CPU clock now shows as bars (relative to the max clock) instead of one line of text
+
+**Faster**
+* Governor, display info and external storage are cached for a few seconds instead of re-read every sample
+* Shizuku / package status checks run off the main thread (no UI stall if Shizuku hangs)
+
+**Fixed**
+* Tapping refresh right after a sample no longer skews CPU/network readings, and short windows no longer show a false 0 KB/s dip
+
 ## 1.15.0
 
 **New**

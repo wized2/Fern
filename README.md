@@ -34,6 +34,8 @@
 ## Features
 
 - **Live dashboard** — CPU, RAM, battery, storage, network with smooth history charts  
+- **Friendly insights** — a greeting, a mood badge and plain-language notes ("Storage is almost full") instead of raw numbers
+- **Charging reminder** — a nudge to unplug at 80 / 90 / 95%, gentler on the battery
 - **Material You** — seed colors, light / dark / system, AMOLED-friendly dark  
 - **Details & peaks** — breakdowns and shareable metric snapshots  
 - **Active apps** — process view; per-app CPU / RAM with elevated access  

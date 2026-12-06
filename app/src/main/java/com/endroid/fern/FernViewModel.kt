@@ -222,7 +222,11 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshElevatedStatus() {
-        _elevatedStatus.value = advancedAccess.status(_advancedMode.value)
+        val advanced = _advancedMode.value
+        // Shizuku/package-manager IPC can block; keep it off the main thread.
+        viewModelScope.launch(Dispatchers.IO) {
+            _elevatedStatus.value = advancedAccess.status(advanced)
+        }
     }
 
     fun refreshElevatedMetrics() {
@@ -312,6 +316,8 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshNow() {
+        // A sample that fresh already answers the tap; an extra capture would only skew CPU/network deltas.
+        if (System.currentTimeMillis() - _lastUpdatedMs.value < 400L) return
         viewModelScope.launch {
             val snap = captureSafely() ?: return@launch
             applySnapshot(applyElevatedCpu(snap))

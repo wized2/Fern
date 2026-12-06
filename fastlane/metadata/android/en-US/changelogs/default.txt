@@ -1,1 +1,1 @@
-Temperature unit setting (C/F), French and Portuguese strings, more tests.
+Friendlier Home with greeting, insights and mood badge; charging reminder; charge cycles.
