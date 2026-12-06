@@ -1,6 +1,11 @@
 package com.endroid.fern
 
 import com.endroid.fern.monitor.HistoryExport
+import com.endroid.fern.monitor.AlertNotifier
+import com.endroid.fern.monitor.AlertRules
+import com.endroid.fern.monitor.TrendPoint
+import com.endroid.fern.monitor.TrendStore
+import com.endroid.fern.monitor.Trends
 
 import android.app.Application
 import android.widget.Toast
@@ -95,7 +100,6 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     val avgRam: StateFlow<Float> = _avgRam.asStateFlow()
     private val _alertMessage = MutableStateFlow<String?>(null)
     val alertMessage: StateFlow<String?> = _alertMessage.asStateFlow()
-    private var lastAlertAt = 0L
 
     private var loop: Job? = null
     private var elevatedLoop: Job? = null
@@ -337,30 +341,42 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
         val hr = _historyRam.value
         if (hc.isNotEmpty()) _avgCpu.value = hc.average().toFloat()
         if (hr.isNotEmpty()) _avgRam.value = hr.average().toFloat()
+        recordTrend(snap)
         maybeAlert(snap)
     }
 
     private fun maybeAlert(snap: SystemSnapshot) {
+        val ev = AlertRules.evaluate(
+            cpu = if (snap.cpuAvailable) snap.cpuPercent else -1f,
+            ram = snap.ramPercent,
+            tempC = snap.batteryTempC,
+            battery = snap.batteryPercent,
+            charging = snap.batteryCharging,
+            lowMemory = snap.lowMemory,
+            limits = AlertNotifier.limits(prefs),
+        ) ?: return
+        val outcome = AlertNotifier.fire(getApplication(), prefs, ev)
+        if (outcome == AlertNotifier.Outcome.SUPPRESSED) return
+        _alertMessage.value = ev.message
+        // A posted notification already tells the user; fall back to a toast when it could not be shown.
+        if (outcome == AlertNotifier.Outcome.LOGGED) {
+            Toast.makeText(getApplication(), ev.message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Persists at most one point per minute so Trends survives app restarts. */
+    private fun recordTrend(snap: SystemSnapshot) {
         val now = System.currentTimeMillis()
-        if (now - lastAlertAt < 45_000L) return
-        val cpuLim = prefs.alertCpuPercent
-        val tempLim = prefs.alertTempC
-        val ramLim = prefs.alertRamPercent
-        val msg = when {
-            cpuLim > 0 && snap.cpuPercent >= cpuLim ->
-                "CPU ${"%.0f".format(snap.cpuPercent)}% ≥ alert $cpuLim%"
-            ramLim > 0 && snap.ramPercent >= ramLim ->
-                "RAM ${"%.0f".format(snap.ramPercent)}% ≥ alert $ramLim%"
-            tempLim > 0 && (snap.batteryTempC ?: -1f) >= tempLim ->
-                "Battery ${"%.1f".format(snap.batteryTempC)}°C ≥ alert ${tempLim}°C"
-            snap.lowMemory -> "System reports low memory"
-            else -> null
-        }
-        if (msg != null) {
-            lastAlertAt = now
-            _alertMessage.value = msg
-            Toast.makeText(getApplication(), msg, Toast.LENGTH_SHORT).show()
-        }
+        if (!Trends.shouldRecord(prefs.lastTrendAt, now)) return
+        val point = TrendPoint(
+            t = now,
+            cpu = if (snap.cpuAvailable) snap.cpuPercent else -1f,
+            ram = snap.ramPercent,
+            battery = snap.batteryPercent,
+            tempC = snap.batteryTempC ?: -99f,
+            charging = snap.batteryCharging,
+        )
+        viewModelScope.launch(Dispatchers.IO) { TrendStore.recordIfDue(getApplication(), prefs, point) }
     }
 
     fun clearAlert() { _alertMessage.value = null }

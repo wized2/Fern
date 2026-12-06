@@ -209,4 +209,43 @@ class Prefs(context: Context) {
         set(v) {
             p.edit().putBoolean("temp_fahrenheit", v).apply()
         }
+
+    /** 0 = off. Alert when the unplugged battery is at/below this %. */
+    var alertBatteryLow: Int
+        get() = p.getInt("alert_battery_low", 0).coerceIn(0, 50)
+        set(v) {
+            p.edit().putInt("alert_battery_low", v.coerceIn(0, 50)).apply()
+        }
+
+    /** Post real notifications for alerts (otherwise they are only logged and toasted). */
+    var notifyAlerts: Boolean
+        get() = p.getBoolean("notify_alerts", true)
+        set(v) {
+            p.edit().putBoolean("notify_alerts", v).apply()
+        }
+
+    /** Record battery/RAM/temperature every ~15 min in the background for the Trends screen. */
+    var backgroundHistory: Boolean
+        get() = p.getBoolean("background_history", true)
+        set(v) {
+            p.edit().putBoolean("background_history", v).apply()
+        }
+
+    var lastTrendAt: Long
+        get() = p.getLong("last_trend_at", 0L)
+        set(v) {
+            p.edit().putLong("last_trend_at", v).apply()
+        }
+
+    var lastAlertKind: String
+        get() = p.getString("last_alert_kind", "") ?: ""
+        set(v) {
+            p.edit().putString("last_alert_kind", v).apply()
+        }
+
+    var lastAlertAt: Long
+        get() = p.getLong("last_alert_at", 0L)
+        set(v) {
+            p.edit().putLong("last_alert_at", v).apply()
+        }
 }

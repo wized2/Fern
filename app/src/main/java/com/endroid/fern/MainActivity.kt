@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        com.endroid.fern.monitor.TrendJobService.sync(this)
         try {
             // Sticky: fires immediately if binder is already available
             Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)

@@ -1,0 +1,201 @@
+package com.endroid.fern.monitor
+
+import java.util.Locale
+
+/**
+ * One persisted history sample. [cpu] is -1 when the sample came from the background job
+ * (CPU needs two readings in one process, so only foreground samples carry it).
+ */
+data class TrendPoint(
+    val t: Long,
+    val cpu: Float,
+    val ram: Float,
+    val battery: Int,
+    val tempC: Float,
+    val charging: Boolean,
+)
+
+data class TrendStats(val min: Float, val avg: Float, val max: Float, val count: Int)
+
+enum class TrendRange(val label: String, val ms: Long) {
+    H1("1 h", 3_600_000L),
+    H6("6 h", 6 * 3_600_000L),
+    H24("24 h", 24 * 3_600_000L),
+    D7("7 d", 7 * 24 * 3_600_000L),
+}
+
+enum class TrendMetric(val label: String, val unit: String) {
+    BATTERY("Battery", "%"),
+    RAM("RAM", "%"),
+    CPU("CPU", "%"),
+    TEMP("Battery temp", "°C"),
+}
+
+/** Pure helpers behind the Trends screen and the on-disk history; unit-tested on the JVM. */
+object Trends {
+    /** History older than this is dropped on load. */
+    const val MAX_AGE_MS: Long = 7L * 24 * 3_600_000L
+
+    /** Foreground sampling can run every 0.5 s; we only persist one point per this gap. */
+    const val MIN_GAP_MS: Long = 60_000L
+
+    /** Hard cap so a clock glitch can never grow the file without bound. */
+    const val MAX_POINTS: Int = 12_000
+
+    fun shouldRecord(lastT: Long, now: Long): Boolean = lastT <= 0L || now - lastT >= MIN_GAP_MS || now < lastT
+
+    fun encode(p: TrendPoint): String =
+        String.format(Locale.US, "%d,%.1f,%.1f,%d,%.1f,%d", p.t, p.cpu, p.ram, p.battery, p.tempC, if (p.charging) 1 else 0)
+
+    fun decode(line: String): TrendPoint? {
+        val f = line.trim().split(',')
+        if (f.size < 6) return null
+        return try {
+            val t = f[0].toLong()
+            if (t <= 0L) return null
+            TrendPoint(t, f[1].toFloat(), f[2].toFloat(), f[3].toInt(), f[4].toFloat(), f[5] == "1")
+        } catch (_: NumberFormatException) {
+            null
+        }
+    }
+
+    /** Parses a whole file, skipping corrupt lines, dropping old points, sorted and capped. */
+    fun parse(text: String, now: Long): List<TrendPoint> =
+        text.lineSequence()
+            .mapNotNull { decode(it) }
+            .filter { now - it.t <= MAX_AGE_MS && it.t <= now + 3_600_000L }
+            .sortedBy { it.t }
+            .toList()
+            .takeLast(MAX_POINTS)
+
+    fun window(points: List<TrendPoint>, range: TrendRange, now: Long): List<TrendPoint> =
+        points.filter { now - it.t <= range.ms }
+
+    /** Value of [metric] for a point, or null when this point has no reading for it. */
+    fun value(p: TrendPoint, metric: TrendMetric): Float? = when (metric) {
+        TrendMetric.BATTERY -> if (p.battery >= 0) p.battery.toFloat() else null
+        TrendMetric.RAM -> if (p.ram >= 0f) p.ram else null
+        TrendMetric.CPU -> if (p.cpu >= 0f) p.cpu else null
+        TrendMetric.TEMP -> if (p.tempC > -50f && p.tempC < 150f) p.tempC else null
+    }
+
+    fun stats(points: List<TrendPoint>, metric: TrendMetric): TrendStats? {
+        val v = points.mapNotNull { value(it, metric) }
+        if (v.isEmpty()) return null
+        return TrendStats(v.min(), v.average().toFloat(), v.max(), v.size)
+    }
+
+    /**
+     * Averages [metric] into at most [buckets] equal time slices across [range] ending at [now].
+     * Empty slices are null so the chart can show gaps honestly instead of inventing data.
+     */
+    fun series(points: List<TrendPoint>, metric: TrendMetric, range: TrendRange, now: Long, buckets: Int = 48): List<Float?> {
+        val n = buckets.coerceAtLeast(1)
+        val sums = FloatArray(n)
+        val counts = IntArray(n)
+        val start = now - range.ms
+        for (p in points) {
+            if (p.t < start || p.t > now) continue
+            val v = value(p, metric) ?: continue
+            val idx = (((p.t - start).toDouble() / range.ms) * n).toInt().coerceIn(0, n - 1)
+            sums[idx] += v
+            counts[idx]++
+        }
+        return List(n) { if (counts[it] == 0) null else sums[it] / counts[it] }
+    }
+
+    /**
+     * Average battery drain in %/hour over the discharging stretch of [points] (charging points ignored,
+     * gaps over 30 min split the stretch). Null when there is not enough discharge data to say.
+     */
+    fun drainPerHour(points: List<TrendPoint>): Float? {
+        var lostPct = 0f
+        var hours = 0.0
+        var prev: TrendPoint? = null
+        for (p in points.sortedBy { it.t }) {
+            val q = prev
+            if (q != null && !p.charging && !q.charging && p.battery >= 0 && q.battery >= 0 && p.t - q.t <= 30 * 60_000L) {
+                val drop = (q.battery - p.battery).coerceAtLeast(0)
+                lostPct += drop
+                hours += (p.t - q.t) / 3_600_000.0
+            }
+            prev = p
+        }
+        if (hours < 0.5) return null
+        return (lostPct / hours).toFloat()
+    }
+
+    /** "5h 20m", "45m", or null when [percent] or [drainPerHour] cannot give a sensible answer. */
+    fun remainingLabel(percent: Int, drainPerHour: Float?): String? {
+        if (percent < 0 || drainPerHour == null || drainPerHour < 0.3f) return null
+        val mins = (percent / drainPerHour * 60f).toInt()
+        if (mins <= 0 || mins > 7 * 24 * 60) return null
+        val h = mins / 60
+        val m = mins % 60
+        return if (h > 0) "${h}h ${m}m" else "${m}m"
+    }
+}
+
+/** What tripped an alert; [id] is stable so notifications can be replaced per kind. */
+enum class AlertKind(val id: Int, val title: String) {
+    CPU(9101, "High CPU"),
+    RAM(9102, "High memory"),
+    TEMP(9103, "Battery is hot"),
+    LOW_MEMORY(9104, "Low memory"),
+    BATTERY_LOW(9105, "Battery low"),
+}
+
+data class AlertEvent(val kind: AlertKind, val message: String)
+
+data class AlertLimits(val cpu: Int, val ram: Int, val tempC: Int, val batteryLow: Int)
+
+/** Pure alert decision shared by the foreground app and the background sampler. */
+object AlertRules {
+    /** Returns the most important alert for these readings, or null. Negative readings mean unknown. */
+    fun evaluate(
+        cpu: Float,
+        ram: Float,
+        tempC: Float?,
+        battery: Int,
+        charging: Boolean,
+        lowMemory: Boolean,
+        limits: AlertLimits,
+    ): AlertEvent? = when {
+        limits.tempC > 0 && tempC != null && tempC >= limits.tempC ->
+            AlertEvent(AlertKind.TEMP, String.format(Locale.US, "Battery is %.1f°C (alert at %d°C)", tempC, limits.tempC))
+        limits.cpu > 0 && cpu >= limits.cpu ->
+            AlertEvent(AlertKind.CPU, String.format(Locale.US, "CPU at %.0f%% (alert at %d%%)", cpu, limits.cpu))
+        limits.ram > 0 && ram >= limits.ram ->
+            AlertEvent(AlertKind.RAM, String.format(Locale.US, "RAM at %.0f%% (alert at %d%%)", ram, limits.ram))
+        limits.batteryLow > 0 && !charging && battery in 0..limits.batteryLow ->
+            AlertEvent(AlertKind.BATTERY_LOW, "Battery at $battery% (alert at ${limits.batteryLow}%)")
+        lowMemory -> AlertEvent(AlertKind.LOW_MEMORY, "Android reports low memory")
+        else -> null
+    }
+
+    const val COOLDOWN_MS: Long = 10L * 60_000L
+
+    /** Same kind of alert is suppressed for [COOLDOWN_MS]; a different kind passes right away. */
+    fun allowed(kind: AlertKind, lastKind: AlertKind?, lastAt: Long, now: Long): Boolean =
+        lastKind != kind || now < lastAt || now - lastAt >= COOLDOWN_MS
+}
+
+data class AlertLogEntry(val t: Long, val kind: AlertKind, val message: String)
+
+object AlertLogCodec {
+    const val MAX_ENTRIES = 60
+
+    fun encode(e: AlertLogEntry): String = "${e.t}|${e.kind.name}|${e.message.replace('\n', ' ').replace('|', '/')}"
+
+    fun decode(line: String): AlertLogEntry? {
+        val parts = line.split('|', limit = 3)
+        if (parts.size < 3) return null
+        val t = parts[0].toLongOrNull() ?: return null
+        val kind = AlertKind.values().firstOrNull { it.name == parts[1] } ?: return null
+        return AlertLogEntry(t, kind, parts[2])
+    }
+
+    /** Newest first, capped. */
+    fun parse(text: String): List<AlertLogEntry> =
+        text.lineSequence().mapNotNull { decode(it) }.toList().sortedByDescending { it.t }.take(MAX_ENTRIES)
+}
