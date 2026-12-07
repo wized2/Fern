@@ -69,19 +69,25 @@ internal fun HomeContent(
     elevatedStatus: ElevatedStatus = ElevatedStatus(ElevatedBackend.None, "Off", ""),
     avgCpu: Float = 0f,
     avgRam: Float = 0f,
-    refreshMs: Int = 1500
+    refreshMs: Int = 1500,
+    compact: Boolean = false
 ) {
     val fahrenheit = TempUnit.fahrenheit
     val pulse = remember(s, avgCpu, avgRam, fahrenheit) {
         s?.let { snap -> Insights.evaluate(snap.toInsightInputs(avgCpu, avgRam)) { c -> TempUnit.fmt(c, 0) } }
     }
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    // Read when Home enters composition, so a change made in Settings applies as soon as you come back.
+    val homePrefs = remember { com.endroid.fern.data.Prefs(appCtx) }
+    val showTrends = remember { homePrefs.showTrends }
+    val showStats = remember { homePrefs.showSessionStats }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = if (compact) 14.dp else 18.dp, vertical = if (compact) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -145,7 +151,7 @@ internal fun HomeContent(
                 }
             }
         }
-        Reveal(0) {
+        if (showStats) Reveal(0) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -192,16 +198,19 @@ internal fun HomeContent(
             )
         }
         }
-        Reveal(2) {
-            HomeTrendsCard(
-                cpuH = cpuH,
-                ramH = ramH,
-                netH = netH,
-                batH = batH,
-                netLabel = s.networkLabel,
-                refreshMs = refreshMs,
-                cpuEstimated = !s.cpuAvailable
-            )
+        if (showTrends) {
+            Reveal(2) {
+                HomeTrendsCard(
+                    cpuH = cpuH,
+                    ramH = ramH,
+                    netH = netH,
+                    batH = batH,
+                    netLabel = s.networkLabel,
+                    refreshMs = refreshMs,
+                    cpuEstimated = !s.cpuAvailable,
+                    compact = compact
+                )
+            }
         }
         Reveal(3) {
         ThermalBar(

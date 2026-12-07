@@ -320,6 +320,8 @@ internal fun SettingsContent(
 
         var amoledLocal by remember { mutableStateOf(localPrefs.amoledDark) }
         var compactLocal by remember { mutableStateOf(localPrefs.compactUi) }
+        var trendsLocal by remember { mutableStateOf(localPrefs.showTrends) }
+        var statsLocal by remember { mutableStateOf(localPrefs.showSessionStats) }
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             shape = MaterialTheme.shapes.extraLarge,
@@ -381,6 +383,64 @@ internal fun SettingsContent(
                             localPrefs.compactUi = it
                             onCompactHome(it)
                         }
+                    )
+                }
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Live trends on Home",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "The scrubbable CPU, RAM, network and battery chart",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = trendsLocal,
+                        onCheckedChange = {
+                            trendsLocal = it
+                            localPrefs.showTrends = it
+                        },
+                        modifier = Modifier.semantics { contentDescription = "Live trends on Home" }
+                    )
+                }
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Session stats on Home",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "Average CPU, average RAM and uptime chips",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = statsLocal,
+                        onCheckedChange = {
+                            statsLocal = it
+                            localPrefs.showSessionStats = it
+                        },
+                        modifier = Modifier.semantics { contentDescription = "Session stats on Home" }
                     )
                 }
             }

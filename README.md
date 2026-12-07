@@ -33,7 +33,8 @@
 
 ## Features
 
-- **Live dashboard** — CPU, RAM, battery, storage, network with smooth history charts  
+- **Live dashboard** — CPU, RAM, battery, storage, network; one scrubbable trends chart with a CPU / RAM / Net / Battery switcher  
+- **Trends** — touch to read any moment, compare with the previous period, busiest hour of the day, charging speed  
 - **Friendly insights** — a greeting, a mood badge and plain-language notes ("Storage is almost full") instead of raw numbers
 - **Charging reminder** — a nudge to unplug at 80 / 90 / 95%, gentler on the battery
 - **Material You** — seed colors, light / dark / system, AMOLED-friendly dark  

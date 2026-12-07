@@ -192,3 +192,78 @@ class TrendsTest {
         assertNotNull(list.firstOrNull())
     }
 }
+
+class TrendsAnalyticsTest {
+    private val min = 60_000L
+    private val hour = 3_600_000L
+    private fun pt(t: Long, ram: Float = 50f, battery: Int = 50, charging: Boolean = false) =
+        TrendPoint(t, -1f, ram, battery, 30f, charging)
+
+    @Test
+    fun extremesReportValueAndTime() {
+        val pts = listOf(pt(3 * min, ram = 40f), pt(1 * min, ram = 70f), pt(2 * min, ram = 20f))
+        val (lo, hi) = Trends.extremes(pts, TrendMetric.RAM)!!
+        assertEquals(20f, lo.value, 0f)
+        assertEquals(2 * min, lo.t)
+        assertEquals(70f, hi.value, 0f)
+        assertEquals(1 * min, hi.t)
+    }
+
+    @Test
+    fun extremesNullWithoutReadings() {
+        assertNull(Trends.extremes(emptyList(), TrendMetric.RAM))
+        assertNull(Trends.extremes(listOf(pt(1, ram = -1f)), TrendMetric.RAM))
+    }
+
+    @Test
+    fun extremesTieKeepsEarliest() {
+        val pts = listOf(pt(5 * min, ram = 60f), pt(9 * min, ram = 60f))
+        val (lo, hi) = Trends.extremes(pts, TrendMetric.RAM)!!
+        assertEquals(5 * min, lo.t)
+        assertEquals(5 * min, hi.t)
+    }
+
+    @Test
+    fun deltaComparesWithThePreviousWindow() {
+        val now = 10 * hour
+        val prev = (0 until 6).map { pt(now - 90 * min - it * 5 * min, ram = 40f) }
+        val cur = (0 until 6).map { pt(now - 10 * min - it * 5 * min, ram = 55f) }
+        val d = Trends.deltaVsPrevious(prev + cur, TrendMetric.RAM, TrendRange.H1, now)!!
+        assertEquals(15f, d, 0.001f)
+    }
+
+    @Test
+    fun deltaNeedsEnoughSamplesInBothWindows() {
+        val now = 10 * hour
+        val cur = (0 until 6).map { pt(now - 10 * min - it * 5 * min, ram = 55f) }
+        assertNull(Trends.deltaVsPrevious(cur, TrendMetric.RAM, TrendRange.H1, now))
+        val prevFew = (0 until 2).map { pt(now - 90 * min - it * 5 * min, ram = 40f) }
+        assertNull(Trends.deltaVsPrevious(cur + prevFew, TrendMetric.RAM, TrendRange.H1, now))
+    }
+
+    @Test
+    fun hourlyAveragesBucketByHour() {
+        val pts = listOf(pt(0L, ram = 20f), pt(1L, ram = 40f), pt(2 * hour, ram = 90f))
+        val h = Trends.hourlyAverages(pts, TrendMetric.RAM) { t -> (t / hour).toInt() }
+        assertEquals(24, h.size)
+        assertEquals(30f, h[0]!!, 0.001f)
+        assertEquals(90f, h[2]!!, 0.001f)
+        assertNull(h[1])
+        assertEquals(2, Trends.peakIndex(h))
+    }
+
+    @Test
+    fun peakIndexOfEmptyIsMinusOne() {
+        assertEquals(-1, Trends.peakIndex(List(24) { null }))
+        assertEquals(-1, Trends.peakIndex(emptyList()))
+    }
+
+    @Test
+    fun chargeSessionRate() {
+        val s = Trends.ChargeSession(0L, 30 * min, 20, 35, null)
+        assertEquals(15, s.gainedPct)
+        assertEquals(30f, s.ratePerHour()!!, 0.001f)
+        assertNull(Trends.ChargeSession(0L, 5 * min, 20, 22, null).ratePerHour())
+        assertEquals(0, Trends.ChargeSession(0L, 30 * min, 50, 40, null).gainedPct)
+    }
+}

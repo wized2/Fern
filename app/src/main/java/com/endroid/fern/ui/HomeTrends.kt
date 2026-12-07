@@ -67,6 +67,7 @@ internal fun HomeTrendsCard(
     refreshMs: Int,
     cpuEstimated: Boolean,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val cs = MaterialTheme.colorScheme
     var selected by rememberSaveable { mutableStateOf(HomeMetric.Cpu) }
@@ -182,10 +183,11 @@ internal fun HomeTrendsCard(
                 onScrub = { scrubFrac = it },
                 axisTop = if (selected == HomeMetric.Net) ChartMath.formatRate(axisMax) else String.format(Locale.US, "%.0f%%", axisMax),
                 axisBottom = if (selected == HomeMetric.Net) "0" else "0%",
-                empty = n < 2
+                empty = n < 2,
+                height = if (compact) 108.dp else 150.dp
             )
 
-            if (stats != null) {
+            if (stats != null && !compact) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -294,6 +296,7 @@ private fun TrendChart(
     axisTop: String,
     axisBottom: String,
     empty: Boolean,
+    height: androidx.compose.ui.unit.Dp,
 ) {
     val cs = MaterialTheme.colorScheme
     val surface = cs.surface
@@ -301,7 +304,7 @@ private fun TrendChart(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp)
+            .height(height)
             .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.verticalGradient(listOf(accent.copy(alpha = 0.08f), cs.surfaceContainer.copy(alpha = 0.6f)))
