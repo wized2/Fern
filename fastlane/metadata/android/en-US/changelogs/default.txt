@@ -1,1 +1,1 @@
-Friendlier Home with greeting, insights and mood badge; charging reminder; charge cycles.
+Sleek scrubbable live trends on Home; smarter Trends screen with hour-of-day, previous-period and charging speed; compact Home fixed; safer CSV export.

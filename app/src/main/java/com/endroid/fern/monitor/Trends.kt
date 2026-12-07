@@ -139,7 +139,84 @@ object Trends {
         return sb.toString()
     }
 
-    data class ChargeSession(val startT: Long, val endT: Long, val startPct: Int, val endPct: Int, val avgTempC: Float?)
+    data class ChargeSession(val startT: Long, val endT: Long, val startPct: Int, val endPct: Int, val avgTempC: Float?) {
+        /** Percentage points gained over the session (never negative). */
+        val gainedPct: Int get() = (endPct - startPct).coerceAtLeast(0)
+
+        /** Charging speed in %/hour, or null for sessions too short to say anything honest. */
+        fun ratePerHour(): Float? {
+            val hours = (endT - startT) / 3_600_000.0
+            if (hours < 10.0 / 60.0) return null
+            return (gainedPct / hours).toFloat()
+        }
+    }
+
+    /** A reading together with the time it was taken. */
+    data class Extreme(val value: Float, val t: Long)
+
+    /** Lowest and highest reading of [metric] (earliest one wins a tie), or null when there are none. */
+    fun extremes(points: List<TrendPoint>, metric: TrendMetric): Pair<Extreme, Extreme>? {
+        var lo: Extreme? = null
+        var hi: Extreme? = null
+        for (p in points.sortedBy { it.t }) {
+            val v = value(p, metric) ?: continue
+            if (lo == null || v < lo.value) lo = Extreme(v, p.t)
+            if (hi == null || v > hi.value) hi = Extreme(v, p.t)
+        }
+        val l = lo ?: return null
+        val h = hi ?: return null
+        return l to h
+    }
+
+    /**
+     * Average of [metric] over the last [range] minus the average over the [range] before that.
+     * Null unless both windows hold at least [minSamples] readings.
+     */
+    fun deltaVsPrevious(
+        points: List<TrendPoint>,
+        metric: TrendMetric,
+        range: TrendRange,
+        now: Long,
+        minSamples: Int = 5,
+    ): Float? {
+        var curSum = 0.0
+        var curN = 0
+        var prevSum = 0.0
+        var prevN = 0
+        for (p in points) {
+            val v = value(p, metric) ?: continue
+            val age = now - p.t
+            if (age < 0) continue
+            if (age <= range.ms) {
+                curSum += v; curN++
+            } else if (age <= 2 * range.ms) {
+                prevSum += v; prevN++
+            }
+        }
+        if (curN < minSamples || prevN < minSamples) return null
+        return (curSum / curN - prevSum / prevN).toFloat()
+    }
+
+    /** Average of [metric] for each hour of the day (24 slots, null where nothing was recorded). */
+    fun hourlyAverages(points: List<TrendPoint>, metric: TrendMetric, hourOf: (Long) -> Int): List<Float?> {
+        val sums = DoubleArray(24)
+        val counts = IntArray(24)
+        for (p in points) {
+            val v = value(p, metric) ?: continue
+            val h = hourOf(p.t).coerceIn(0, 23)
+            sums[h] += v
+            counts[h]++
+        }
+        return List(24) { if (counts[it] == 0) null else (sums[it] / counts[it]).toFloat() }
+    }
+
+    /** Index of the largest non-null entry, or -1. */
+    fun peakIndex(values: List<Float?>): Int {
+        var best = -1
+        var bestV = Float.NEGATIVE_INFINITY
+        values.forEachIndexed { i, v -> if (v != null && v > bestV) { bestV = v; best = i } }
+        return best
+    }
 
     /**
      * Groups consecutive charging points (gaps over 30 min split sessions) into sessions of at least

@@ -2,6 +2,26 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.17.0
+
+**New**
+* **Live trends, redesigned**: Home now has one sleek chart card with a CPU / RAM / Net / Battery switcher, a big live value, a rising / falling / steady chip and a low / average / peak strip. Touch and drag on the chart to read any moment
+* **Trends screen**: scrub the chart to read any time, see when the low and high happened, compare against the previous period ("↑ 4% vs before"), see which hour of the day a metric usually peaks (or battery bottoms out), and charging speed in %/hour for each session
+* **Settings**: "Live trends on Home" and "Session stats on Home" switches
+* Clearing saved history or the alert log now asks first
+
+**Fixed**
+* **Compact home** did nothing; it now tightens spacing and shortens the trends chart
+* Exporting a long history could fail in the share sheet; it is now shared as a CSV file
+* The range and metric chips on Trends no longer run off the edge on narrow screens
+
+**Faster**
+* The status-bar / navigation-bar setup ran after every sample; it now runs only when the theme changes
+* Removed a duplicate Shizuku status check on start and published launcher shortcuts once per launch instead of on every foreground
+
+**Tests**
+* Unit tests for the chart math (axis, scrubbing, trend direction, labels) and the new history analytics
+
 ## 1.16.0
 
 **New**

@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         com.endroid.fern.monitor.TrendJobService.sync(this)
+        publishShortcuts()
         try {
             // Sticky: fires immediately if binder is already available
             Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
@@ -123,6 +124,7 @@ class MainActivity : ComponentActivity() {
                 val peakCpu by viewModel.peakCpu.collectAsStateWithLifecycle()
                 val peakRam by viewModel.peakRam.collectAsStateWithLifecycle()
                 val peakNet by viewModel.peakNet.collectAsStateWithLifecycle()
+                val compactHome by viewModel.compactUi.collectAsStateWithLifecycle()
                 val advancedMode by viewModel.advancedMode.collectAsStateWithLifecycle()
                 val elevatedStatus by viewModel.elevatedStatus.collectAsStateWithLifecycle()
                 val advancedSnap by viewModel.advancedSnapshot.collectAsStateWithLifecycle()
@@ -151,6 +153,7 @@ class MainActivity : ComponentActivity() {
                     onSeedColor = viewModel::setSeedColor,
                     onAmoledDark = viewModel::setAmoledDark,
                     onCompactHome = viewModel::setCompactUi,
+                    compactHome = compactHome,
                     onRefreshMs = viewModel::setRefreshMs,
                     onKeepScreenOn = viewModel::setKeepScreenOn,
                     onHaptics = viewModel::setHaptics,
@@ -205,9 +208,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        publishShortcuts()
         viewModel.startSampling()
-        viewModel.refreshElevatedStatus()
     }
 
     override fun onStop() {

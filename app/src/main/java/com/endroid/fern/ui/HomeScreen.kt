@@ -68,19 +68,26 @@ internal fun HomeContent(
     advancedMode: Boolean = false,
     elevatedStatus: ElevatedStatus = ElevatedStatus(ElevatedBackend.None, "Off", ""),
     avgCpu: Float = 0f,
-    avgRam: Float = 0f
+    avgRam: Float = 0f,
+    refreshMs: Int = 1500,
+    compact: Boolean = false
 ) {
     val fahrenheit = TempUnit.fahrenheit
     val pulse = remember(s, avgCpu, avgRam, fahrenheit) {
         s?.let { snap -> Insights.evaluate(snap.toInsightInputs(avgCpu, avgRam)) { c -> TempUnit.fmt(c, 0) } }
     }
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    // Read when Home enters composition, so a change made in Settings applies as soon as you come back.
+    val homePrefs = remember { com.endroid.fern.data.Prefs(appCtx) }
+    val showTrends = remember { homePrefs.showTrends }
+    val showStats = remember { homePrefs.showSessionStats }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = if (compact) 14.dp else 18.dp, vertical = if (compact) 10.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -144,7 +151,7 @@ internal fun HomeContent(
                 }
             }
         }
-        Reveal(0) {
+        if (showStats) Reveal(0) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -191,7 +198,21 @@ internal fun HomeContent(
             )
         }
         }
-        Reveal(2) {
+        if (showTrends) {
+            Reveal(2) {
+                HomeTrendsCard(
+                    cpuH = cpuH,
+                    ramH = ramH,
+                    netH = netH,
+                    batH = batH,
+                    netLabel = s.networkLabel,
+                    refreshMs = refreshMs,
+                    cpuEstimated = !s.cpuAvailable,
+                    compact = compact
+                )
+            }
+        }
+        Reveal(3) {
         ThermalBar(
             tempC = s.batteryTempC,
             thermalLabel = s.thermalLabel,
@@ -199,7 +220,7 @@ internal fun HomeContent(
             advancedEnabled = advancedMode && elevatedStatus.backend != ElevatedBackend.None
         )
         }
-        Reveal(3) {
+        Reveal(4) {
         Bar(
             Icons.Default.Folder,
             "Storage",
@@ -208,7 +229,7 @@ internal fun HomeContent(
             warn = 1
         )
         }
-        Reveal(4) {
+        Reveal(5) {
         Bar(
             if (s.batteryCharging) Icons.Default.BatteryChargingFull else Icons.Default.BatteryFull,
             "Battery",
@@ -220,54 +241,6 @@ internal fun HomeContent(
             },
             warn = if (s.batteryCharging) 0 else 2
         )
-        }
-        Reveal(5) {
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            ),
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    "Live trends",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    "Smoothed session history",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spark(
-                    if (cpuH.size >= 2) cpuH else listOf(0f, 0f),
-                    MaterialTheme.colorScheme.primary,
-                    "CPU",
-                    fixedMax = 100f
-                )
-                Spark(
-                    if (ramH.size >= 2) ramH else listOf(0f, 0f),
-                    MaterialTheme.colorScheme.secondary,
-                    "RAM",
-                    fixedMax = 100f
-                )
-                val netLabel = s?.let {
-                    if (it.networkKBps >= 1024f) String.format("Net · %.1f MB/s", it.networkKBps / 1024f)
-                    else String.format("Net · %.0f KB/s · %s", it.networkKBps, it.networkLabel)
-                } ?: "Net"
-                Spark(
-                    if (netH.size >= 2) netH else listOf(0f, 0f),
-                    MaterialTheme.colorScheme.tertiary,
-                    netLabel,
-                    fixedMax = null
-                )
-            }
-        }
         }
     }
 }

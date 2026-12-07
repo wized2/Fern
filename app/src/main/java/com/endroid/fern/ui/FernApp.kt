@@ -48,7 +48,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -131,6 +131,7 @@ fun FernApp(
     onElevatedInterval: (Int) -> Unit = {},
     avgCpu: Float = 0f,
     avgRam: Float = 0f,
+    compactHome: Boolean = false,
     initialDestination: String? = null
 ) {
     var tab by rememberSaveable {
@@ -161,8 +162,9 @@ fun FernApp(
     }
     val view = LocalView.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    SideEffect {
-        val window = (view.context as? Activity)?.window ?: return@SideEffect
+    // Window chrome only changes with the theme; a SideEffect would re-run it on every sample (every ~1.5 s).
+    LaunchedEffect(dark, view) {
+        val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(window, view)
         controller.isAppearanceLightStatusBars = !dark
         controller.isAppearanceLightNavigationBars = !dark
@@ -303,7 +305,7 @@ fun FernApp(
                 key == Tab.Home.name -> HomeContent(
                     snapshot, cpuHistory, ramHistory, batteryHistory, netHistory, storageHistory,
                     lastUpdatedMs, haptics, onRefreshNow, advancedSnapshot, advancedMode, elevatedStatus,
-                    avgCpu, avgRam
+                    avgCpu, avgRam, refreshMs, compactHome
                 )
                 key == Tab.Details.name -> DetailsContent(snapshot, peakCpu, peakRam, peakNet, onShareMetrics, onShareMarkdown, onShareHistoryCsv)
                 key == Tab.ActiveApps.name -> ActiveAppsContent(
