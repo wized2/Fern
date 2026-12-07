@@ -303,7 +303,7 @@ fun FernApp(
                 key == Tab.Home.name -> HomeContent(
                     snapshot, cpuHistory, ramHistory, batteryHistory, netHistory, storageHistory,
                     lastUpdatedMs, haptics, onRefreshNow, advancedSnapshot, advancedMode, elevatedStatus,
-                    avgCpu, avgRam
+                    avgCpu, avgRam, refreshMs
                 )
                 key == Tab.Details.name -> DetailsContent(snapshot, peakCpu, peakRam, peakNet, onShareMetrics, onShareMarkdown, onShareHistoryCsv)
                 key == Tab.ActiveApps.name -> ActiveAppsContent(
