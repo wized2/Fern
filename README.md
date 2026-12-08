@@ -1,156 +1,157 @@
 <p align="center">
-  <img src="assets/home-dark.png" width="240" alt="Fern home (dark)"/>
+  <img src="assets/home-dark.png" width="230" alt="Fern home screen, dark theme"/>
 </p>
 
 <h1 align="center">Fern</h1>
 
 <p align="center">
-  <b>Live system pulse for Android</b><br/>
-  Material You monitor — CPU, RAM, battery, thermals, network.<br/>
+  <b>A live system pulse for Android.</b><br/>
+  CPU, RAM, battery, storage and network in a calm Material You app.<br/>
   Offline · No ads · No trackers · Optional Shizuku / root
 </p>
 
 <p align="center">
-  <a href="https://github.com/wized2/Fern/actions/workflows/build.yml"><img src="https://github.com/wized2/Fern/actions/workflows/build.yml/badge.svg" alt="Build &amp; Release"/></a>
-  <a href="https://github.com/wized2/Fern/releases/latest"><img src="https://img.shields.io/github/v/release/wized2/Fern?label=release" alt="Release"/></a>
-  <a href="https://github.com/wized2/Fern/stargazers"><img src="https://img.shields.io/github/stars/wized2/Fern?style=social" alt="Stars"/></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"/></a>
-  <img src="https://img.shields.io/badge/Android-8%2B-green.svg" alt="Android 8+"/>
-  <img src="https://img.shields.io/badge/Material%20You-3-purple.svg" alt="Material You"/>
+  <a href="https://github.com/wized2/Fern/actions/workflows/build.yml"><img src="https://github.com/wized2/Fern/actions/workflows/build.yml/badge.svg" alt="Build and release"/></a>
+  <a href="https://github.com/wized2/Fern/releases/latest"><img src="https://img.shields.io/github/v/release/wized2/Fern?label=release" alt="Latest release"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"/></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84.svg" alt="Android 8.0+"/>
+  <img src="https://img.shields.io/badge/Material%20You-3-8a6cf0.svg" alt="Material You"/>
+  <a href="https://github.com/wized2/Fern/stargazers"><img src="https://img.shields.io/github/stars/wized2/Fern?style=flat" alt="Stars"/></a>
 </p>
 
 <p align="center">
   <a href="https://get-fern.vercel.app"><b>Website</b></a> ·
-  <a href="https://github.com/wized2/Fern/releases/latest"><b>Download APK</b></a> ·
-  <a href="#features"><b>Features</b></a>
+  <a href="https://github.com/wized2/Fern/releases/latest"><b>Download</b></a> ·
+  <a href="#features"><b>Features</b></a> ·
+  <a href="#install"><b>Install</b></a> ·
+  <a href="#contributing"><b>Contribute</b></a>
 </p>
 
 ## Screenshots
 
 | Home (dark) | Home (light) | Details | Active apps | More |
 |:---:|:---:|:---:|:---:|:---:|
-| <img src="assets/home-dark.png" width="160" alt="Home dark"/> | <img src="assets/home-light.png" width="160" alt="Home light"/> | <img src="assets/details.png" width="160" alt="Details"/> | <img src="assets/apps.png" width="160" alt="Apps"/> | <img src="assets/more.png" width="160" alt="More"/> |
+| <img src="assets/home-dark.png" width="160" alt="Home, dark"/> | <img src="assets/home-light.png" width="160" alt="Home, light"/> | <img src="assets/details.png" width="160" alt="Details"/> | <img src="assets/apps.png" width="160" alt="Active apps"/> | <img src="assets/more.png" width="160" alt="More"/> |
+
+## Why Fern
+
+Most system monitors are full of ads or need root for the basics. Fern is a clean, offline monitor that explains what it sees in plain words, and only goes deeper (per-app stats, finer CPU sampling) when you opt in with Shizuku or root.
 
 ## Features
 
-- **Live dashboard** — CPU, RAM, battery, storage, network; one scrubbable trends chart with a CPU / RAM / Net / Battery switcher  
-- **Trends** — touch to read any moment, compare with the previous period, busiest hour of the day, charging speed  
-- **Friendly insights** — a greeting, a mood badge and plain-language notes ("Storage is almost full") instead of raw numbers
-- **Charging reminder** — a nudge to unplug at 80 / 90 / 95%, gentler on the battery
-- **Material You** — seed colors, light / dark / system, AMOLED-friendly dark  
-- **Details & peaks** — breakdowns and shareable metric snapshots  
-- **Active apps** — process view; per-app CPU / RAM with elevated access  
-- **Sensors, tests, about** — under More without cluttering Home  
-- **Dynamic Island–style overlay** (optional) — compact temp · RAM  
-- **Advanced mode** — Shizuku (preferred) or root for higher-fidelity sampling  
-- **Fully offline** — no account, no trackers, no ads  
+**Monitor**
+- **Live dashboard:** CPU, RAM, battery, storage and network at a glance
+- **Trends card on Home:** one scrubbable chart with a CPU / RAM / Net / Battery switcher, a live value, a rising / falling / steady chip and a low / average / peak strip
+- **Trends screen:** touch to read any moment, compare with the previous period, see the busiest hour of the day, charging speed per session, and export history as CSV
+- **Details and peaks:** breakdowns and shareable metric snapshots
+- **Active apps:** process view, with per-app CPU and RAM when elevated access is on
 
-## Elevated access
+**Friendly by design**
+- **Insights:** a mood badge and plain-language notes ("Storage is almost full") instead of raw numbers
+- **Charging reminder:** a nudge to unplug at 80 / 90 / 95%, gentler on the battery
+- **Material You:** seed colors, light / dark / system, and an AMOLED-friendly dark theme
+- **Compact home:** tighter spacing for small screens
 
-Enable **Advanced mode** in Settings → grant Fern in [Shizuku](https://shizuku.rikka.app/) (or use root).  
-When connected: richer CPU sampling and per-app memory / CPU on Active apps.
+**Always at hand**
+- **Overlay** (optional): a compact temperature and RAM readout over other apps, with a quick settings tile
+- **Home-screen widgets:** battery and RAM
+- **Sensors, tests and about:** tucked under *More* so Home stays clean
 
-## Troubleshooting
-
-See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
-
-## Privacy
-
-No analytics SDK. Metrics stay on your device. Elevated access only runs what you enable.
-
-### Permissions
-
-Every permission in `app/src/main/AndroidManifest.xml`, in plain words:
-
-| Permission | What it is used for | Optional? |
-|---|---|---|
-| `ACCESS_NETWORK_STATE` | Shows the network type (Wi-Fi, mobile, Ethernet) on the dashboard | No |
-| `VIBRATE` | Short buzz when you refresh by hand, and the vibration test | Yes, switch off Haptic feedback in Settings |
-| `SYSTEM_ALERT_WINDOW` | Draws the floating overlay bubble over other apps | Yes, only if you turn on the overlay |
-| `FOREGROUND_SERVICE` | Keeps the overlay running while it is on screen | Yes, only while the overlay runs |
-| `FOREGROUND_SERVICE_SPECIAL_USE` | Same as above, for the overlay service | Yes, only while the overlay runs |
-| `POST_NOTIFICATIONS` | Shows the small "overlay is running" notice | Yes, only while the overlay runs |
-| `PACKAGE_USAGE_STATS` | Lists your active apps with their CPU and RAM use | Yes, only if you turn on Usage access for Active apps |
-
-
-## Stable vs beta
-
-| Channel | Branch | Application id |
-|---------|--------|----------------|
-| Stable | `main` | `com.endroid.fern` |
-| Beta / nightly | `beta` | `com.endroid.fern.beta` |
-
-PRs should target **`beta`**. Stable releases are promoted from `beta` to `main`. Both builds can be installed at once.
+**Private**
+- No account, no analytics, no ads, and nothing leaves your device
 
 ## Install
 
+| Source | How |
+|---|---|
+| **GitHub** | Download `Fern-release.apk` from the [latest release](https://github.com/wized2/Fern/releases/latest) |
+| **Obtainium** | Add `https://github.com/wized2/Fern` as an app source |
+| **F-Droid** | Submitted to the official repository, review pending |
+
+Requires **Android 8.0 (API 26)** or newer.
+
+### Verify the signature
+
+Every release is signed with the same key. The SHA-256 of the signing certificate is:
+
 ```text
-https://github.com/wized2/Fern/releases/latest
+a97be3e0460cdae458250b8261d62b5abf79a06e4a6d9fe6d94b04daff513ed2
 ```
 
-Or build:
+Check it with `apksigner verify --print-certs Fern-release.apk`. Releases are built to be reproducible, so a build from source can match the published APK byte for byte.
+
+### Stable and beta
+
+| Channel | Branch | Application id |
+|---|---|---|
+| Stable | `main` | `com.endroid.fern` |
+| Beta | `beta` | `com.endroid.fern.beta` |
+
+Both can be installed side by side.
+
+## Elevated access
+
+Open **Settings → Advanced mode** and grant Fern access in [Shizuku](https://shizuku.rikka.app/), or use root. Once connected you get finer CPU sampling and per-app memory and CPU on *Active apps*. Fern only runs what you switch on.
+
+Having trouble? See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
+## Privacy
+
+There is no analytics SDK, and metrics stay on your device. See the [privacy policy](https://get-fern.vercel.app/privacy.html).
+
+<details>
+<summary><b>Permissions explained</b></summary>
+
+Every permission in `app/src/main/AndroidManifest.xml`, in plain words:
+
+| Permission | Used for | Optional? |
+|---|---|---|
+| `ACCESS_NETWORK_STATE` | Shows the network type (Wi-Fi, mobile, Ethernet) on the dashboard | No |
+| `VIBRATE` | A short buzz when you refresh by hand, and the vibration test | Yes, turn off *Haptic feedback* in Settings |
+| `SYSTEM_ALERT_WINDOW` | Draws the floating overlay over other apps | Yes, only if you turn on the overlay |
+| `FOREGROUND_SERVICE` | Keeps the overlay running while it is on screen | Yes, only while the overlay runs |
+| `FOREGROUND_SERVICE_SPECIAL_USE` | Same, for the overlay service | Yes, only while the overlay runs |
+| `POST_NOTIFICATIONS` | Shows the small "overlay is running" notice | Yes, only while the overlay runs |
+| `PACKAGE_USAGE_STATS` | Lists your active apps with their CPU and RAM use | Yes, only if you grant Usage access for *Active apps* |
+
+</details>
+
+## Build from source
+
+You need JDK 17 and the Android SDK (compile SDK 35).
 
 ```bash
-./gradlew assembleRelease
+git clone https://github.com/wized2/Fern.git
+cd Fern
+
+./gradlew assembleStableDebug          # debug build
+./gradlew testStableDebugUnitTest      # unit tests
+./gradlew assembleStableRelease        # release build (see below)
 ```
 
-## Build
+Release builds use the signing key from the `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` environment variables. Without them, a local release build falls back to the debug key and is only for testing.
 
-```bash
-./gradlew assembleDebug
-./gradlew assembleRelease
-```
-
-## Related
-
-| Project | What |
-|---------|------|
-| **[Latch](https://github.com/wized2/Latch)** | Privacy-first Tasker-style automation (local rules, optional Shizuku) |
-
-
-## Why Fern vs others?
-
-| | Fern | CPU-Z | Simple System Monitor |
-|--|------|-------|------------------------|
-| Open source | MIT | No | Varies |
-| Material You | Yes | No | Limited |
-| No ads / trackers | Yes | Ads in free | Often |
-| Shizuku per-app stats | Yes | No | Rare |
-| Fully offline | Yes | Partial | Often |
-
-## Install options
-
-- [Latest APK](https://github.com/wized2/Fern/releases/latest)
-- **Obtainium:** add `https://github.com/wized2/Fern`
-- F-Droid-style metadata lives in `fastlane/metadata` (listing pending)
-
-## Related
-
-Also try **[Latch](https://github.com/wized2/Latch)** — privacy-first automation on the same stack.
-
-## Why Fern?
-
-Most monitors are either bloated with ads or need root for basics. Fern aims for a **clean Material You** experience that works offline, with deeper metrics only when you opt into Shizuku.
-
-
+More detail: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)
 
 ## Contributing
 
-We want first-time contributors to succeed quickly.
+First-time contributors are welcome.
 
-1. Read **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** (5‑minute setup).
-2. Branch from **`beta`** and open PRs against **`beta`** (not `main`).
-3. Pick a [`good first issue`](https://github.com/wized2/Fern/labels/good%20first%20issue) and comment that you’re on it.
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for a quick setup.
+2. Branch from **`beta`** and open your pull request against **`beta`**. Small docs fixes may target `main`.
+3. Pick a [good first issue](https://github.com/wized2/Fern/labels/good%20first%20issue), [help wanted](https://github.com/wized2/Fern/labels/help%20wanted) or [contributor hunt](https://github.com/wized2/Fern/labels/contributor-hunt) item and say you're on it.
 
-Stable releases are promoted from `beta` → `main`. Beta builds use package id `com.endroid.fern.beta` so both apps can install together.
+Good first pull requests: accessibility labels, empty states, unit tests, translations, and OEM quirks.
 
-
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and PRs welcome — especially accessibility, OEM quirks, and chart polish.
+Stable releases are promoted from `beta` to `main`. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## How Fern is built
 
-Fern is developed with AI assistance (Claude Code). Changes go through pull requests, unit tests and CI builds, and the maintainer reviews and tests them before release. If a directory or list has a policy on AI-assisted code, please check it before listing Fern.
+Fern is developed with AI assistance (Claude Code). Every change goes through a pull request, unit tests and CI, and the maintainer reviews and tests it before release. If a directory or list has a policy on AI-assisted code, please check it before listing Fern.
+
+## Related
+
+**[Latch](https://github.com/wized2/Latch)** is a privacy-first, Tasker-style automation app on the same stack: local rules and optional Shizuku.
 
 ## License
 
@@ -158,29 +159,4 @@ Fern is developed with AI assistance (Claude Code). Changes go through pull requ
 
 ---
 
-<p align="center">If Fern is useful, a <b>star</b> helps others find it ⭐</p>
-
-
-## First contribution in 15 minutes
-
-1. Fork and clone this repo
-2. Open in Android Studio (Giraffe+) or run `./gradlew assembleDebug`
-3. Run unit tests: `./gradlew testStableDebugUnitTest`
-4. Pick a [good first issue](https://github.com/wized2/Fern/labels/good%20first%20issue)
-5. Open a PR against **`beta`** (tiny docs PRs may target `main`)
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Contribute / contributor hunt
-
-We actively welcome first-time PRs:
-
-| Start here | Link |
-| --- | --- |
-| Good first issues | https://github.com/wized2/Fern/labels/good%20first%20issue |
-| Contributor hunt | https://github.com/wized2/Fern/labels/contributor-hunt |
-| Help wanted | https://github.com/wized2/Fern/labels/help%20wanted |
-| Guide | [CONTRIBUTING.md](CONTRIBUTING.md) |
-
-Typical first PRs: accessibility labels, empty states, unit tests, README translations.
-
+<p align="center">If Fern is useful, a ⭐ helps others find it.</p>
