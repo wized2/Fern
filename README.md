@@ -27,6 +27,10 @@
   <a href="#contributing"><b>Contribute</b></a>
 </p>
 
+<p align="center">
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.endroid.fern%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fwized2%2FFern%22%2C%22author%22%3A%22wized2%22%2C%22name%22%3A%22Fern%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img src="https://img.shields.io/badge/Get%20it%20on-Obtainium-6750A4?logo=android&logoColor=white" alt="Get it on Obtainium" height="28"/></a>
+</p>
+
 ## Screenshots
 
 | Home (dark) | Home (light) | Details | Active apps | More |
@@ -65,7 +69,7 @@ Most system monitors are full of ads or need root for the basics. Fern is a clea
 | Source | How |
 |---|---|
 | **GitHub** | Download `Fern-release.apk` from the [latest release](https://github.com/wized2/Fern/releases/latest) |
-| **Obtainium** | Add `https://github.com/wized2/Fern` as an app source |
+| **Obtainium** | [One-tap add](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.endroid.fern%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fwized2%2FFern%22%2C%22author%22%3A%22wized2%22%2C%22name%22%3A%22Fern%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D), or add `https://github.com/wized2/Fern` as an app source |
 | **F-Droid** | Submitted to the official repository, review pending |
 
 Requires **Android 8.0 (API 26)** or newer.
