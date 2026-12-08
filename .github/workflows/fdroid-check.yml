@@ -1,0 +1,77 @@
+name: F-Droid build check
+
+# Manual check that F-Droid's own tooling can build the tagged release from source and that the
+# result matches the signed GitHub release APK (what F-Droid needs to publish our signature).
+# Runs against the metadata branch in the maintainer's fdroiddata fork.
+
+on:
+  workflow_dispatch:
+    inputs:
+      metadata_branch:
+        description: Branch of the fdroiddata fork that holds metadata/com.endroid.fern.yml
+        default: com.endroid.fern
+  pull_request:
+    paths:
+      - '.github/workflows/fdroid-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APP_ID: com.endroid.fern
+      META_BRANCH: ${{ github.event.inputs.metadata_branch || 'com.endroid.fern' }}
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0 build-tools;35.0.0'
+
+      - name: Install F-Droid tools
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install fdroidserver apksigcopier
+          fdroid --version
+
+      - name: Get the metadata
+        run: |
+          git clone --depth 1 --branch "$META_BRANCH" https://gitlab.com/wized2/fdroiddata.git "$RUNNER_TEMP/fdroiddata"
+          cat > "$RUNNER_TEMP/fdroiddata/config.yml" <<CFG
+          sdk_path: $ANDROID_HOME
+          CFG
+          cat "$RUNNER_TEMP/fdroiddata/metadata/$APP_ID.yml"
+
+      - name: Read, lint
+        working-directory: ${{ runner.temp }}/fdroiddata
+        run: |
+          fdroid readmeta
+          fdroid lint "$APP_ID"
+
+      - name: Build from source (F-Droid recipe)
+        working-directory: ${{ runner.temp }}/fdroiddata
+        run: fdroid build -v -l "$APP_ID"
+
+      - name: Compare with the signed GitHub release APK
+        working-directory: ${{ runner.temp }}/fdroiddata
+        run: |
+          set -euo pipefail
+          VER=$(grep -E '^CurrentVersion:' "metadata/$APP_ID.yml" | sed -E "s/.*: *'?([^']*)'?/\1/")
+          curl -fsSL -o release.apk "https://github.com/wized2/Fern/releases/download/v$VER/Fern-release.apk"
+          UNSIGNED=$(ls unsigned/*.apk | head -1)
+          echo "release: v$VER, unsigned build: $UNSIGNED"
+          if apksigcopier compare release.apk --unsigned "$UNSIGNED"; then
+            echo "MATCH: the F-Droid build is identical to the signed release APK"
+          else
+            echo "::error::F-Droid build differs from the signed release APK"
+            unzip -lv release.apk | awk '{print $7, $8}' | sort > a.txt
+            unzip -lv "$UNSIGNED" | awk '{print $7, $8}' | sort > b.txt
+            diff a.txt b.txt || true
+            exit 1
+          fi
