@@ -1,10 +1,6 @@
-# Fern 1.13.0
+# Fern 1.17.1
 
-Temperature units and more languages. Same permissions as before: no internet, nothing sent anywhere.
+Build and packaging update. No change to how the app works. Same permissions: no internet, nothing sent anywhere.
 
-**New**
-- Show temperatures in °C or °F (Settings → Temperature in °F). Alert thresholds and exports stay in °C.
-- French and Brazilian Portuguese translations of the app's string resources.
-
-**Tests**
-- Unit tests for the temperature formatter and CSV export edge cases.
+**Changed**
+- Reproducible release builds, so the same signed APK can be published on F-Droid and GitHub.
