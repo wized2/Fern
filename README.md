@@ -20,15 +20,10 @@
 </p>
 
 <p align="center">
-  <a href="https://get-fern.vercel.app"><b>Website</b></a> ·
-  <a href="https://github.com/wized2/Fern/releases/latest"><b>Download</b></a> ·
-  <a href="#features"><b>Features</b></a> ·
-  <a href="#install"><b>Install</b></a> ·
-  <a href="#contributing"><b>Contribute</b></a>
-</p>
-
-<p align="center">
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.endroid.fern%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fwized2%2FFern%22%2C%22author%22%3A%22wized2%22%2C%22name%22%3A%22Fern%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img src="https://img.shields.io/badge/Get%20it%20on-Obtainium-6750A4?logo=android&logoColor=white" alt="Get it on Obtainium" height="28"/></a>
+  <a href="https://github.com/wized2/Fern/releases/latest"><img src="assets/badges/download.svg" alt="Download APK" height="40"/></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.endroid.fern%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fwized2%2FFern%22%2C%22author%22%3A%22wized2%22%2C%22name%22%3A%22Fern%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><img src="assets/badges/obtainium.svg" alt="Add to Obtainium" height="40"/></a>
+  <a href="https://get-fern.vercel.app"><img src="assets/badges/website.svg" alt="Website" height="40"/></a>
+  <a href="docs/DEVELOPMENT.md"><img src="assets/badges/docs.svg" alt="Docs" height="40"/></a>
 </p>
 
 ## Screenshots

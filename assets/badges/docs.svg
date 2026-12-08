@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="40" viewBox="0 0 94 40" role="img" aria-label="Docs">
+  <title>Docs</title>
+  <rect width="94" height="40" rx="20" fill="#DDE5DB"/>
+  <g transform="translate(16 11) scale(0.75)" fill="#2B322C" color="#2B322C"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></g>
+  <text x="42" y="25" fill="#2B322C" font-family="Roboto, 'Google Sans', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" letter-spacing="0.1" textLength="28" lengthAdjust="spacingAndGlyphs">Docs</text>
+</svg>
