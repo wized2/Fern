@@ -2,6 +2,12 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.17.1
+
+**Changed**
+* Release builds are now reproducible: the APK no longer carries a signed dependency list or a git revision stamp, so F-Droid can publish the same signed APK as GitHub
+* Added F-Droid store metadata
+
 ## 1.17.0
 
 **New**

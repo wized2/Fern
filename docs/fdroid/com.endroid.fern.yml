@@ -16,8 +16,8 @@ Repo: https://github.com/wized2/Fern.git
 Binaries: https://github.com/wized2/Fern/releases/download/v%v/Fern-release.apk
 
 Builds:
-  - versionName: 1.17.0
-    versionCode: 83
+  - versionName: 1.17.1
+    versionCode: 84
     commit: 0a1b89a79ac96e3c2eea8bd692ef9716c5d2f1ec
     subdir: app
     # The tag commit also carries the site APK (download/); F-Droid's scanner rejects binaries.
@@ -31,5 +31,5 @@ AllowedAPKSigningKeys: a97be3e0460cdae458250b8261d62b5abf79a06e4a6d9fe6d94b04daf
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.17.0
-CurrentVersionCode: 83
+CurrentVersion: 1.17.1
+CurrentVersionCode: 84
