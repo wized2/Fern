@@ -142,11 +142,9 @@ First-time contributors are welcome.
 
 Good first pull requests: accessibility labels, empty states, unit tests, translations, and OEM quirks.
 
+AI-assisted coding is welcome. You are responsible for what you submit, so review and test it before opening the pull request.
+
 Stable releases are promoted from `beta` to `main`. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems as described in [SECURITY.md](SECURITY.md).
-
-## How Fern is built
-
-Fern is developed with AI assistance (Claude Code). Every change goes through a pull request, unit tests and CI, and the maintainer reviews and tests it before release. If a directory or list has a policy on AI-assisted code, please check it before listing Fern.
 
 ## Related
 
