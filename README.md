@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wized2/Fern/actions/workflows/build.yml"><img src="https://github.com/wized2/Fern/actions/workflows/build.yml/badge.svg" alt="Build and release"/></a>
-  <a href="https://github.com/wized2/Fern/releases/latest"><img src="https://img.shields.io/github/v/release/wized2/Fern?label=release" alt="Latest release"/></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"/></a>
-  <img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84.svg" alt="Android 8.0+"/>
-  <img src="https://img.shields.io/badge/Material%20You-3-8a6cf0.svg" alt="Material You"/>
-  <a href="https://github.com/wized2/Fern/stargazers"><img src="https://img.shields.io/github/stars/wized2/Fern?style=flat" alt="Stars"/></a>
+  <a href="https://github.com/wized2/Fern/actions/workflows/build.yml"><img src="https://get-fern.vercel.app/api/badge?type=build" alt="Build status" height="20"/></a>
+  <a href="https://github.com/wized2/Fern/releases/latest"><img src="https://get-fern.vercel.app/api/badge?type=release" alt="Latest release" height="20"/></a>
+  <a href="LICENSE"><img src="https://get-fern.vercel.app/api/badge?type=license" alt="MIT license" height="20"/></a>
+  <img src="https://get-fern.vercel.app/api/badge?type=android" alt="Android 8.0+" height="20"/>
+  <img src="https://get-fern.vercel.app/api/badge?type=material" alt="Material You 3" height="20"/>
+  <a href="https://github.com/wized2/Fern/stargazers"><img src="https://get-fern.vercel.app/api/badge?type=stars" alt="Stars" height="20"/></a>
 </p>
 
 <p align="center">

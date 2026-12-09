@@ -13,6 +13,8 @@ on:
       - 'sitemap.xml'
       - 'robots.txt'
       - 'assets/**'
+      - 'api/**'
+      - 'vercel.json'
       - 'LICENSE'
       - '.gitignore'
   pull_request:
@@ -23,6 +25,8 @@ on:
       - 'sitemap.xml'
       - 'robots.txt'
       - 'assets/**'
+      - 'api/**'
+      - 'vercel.json'
       - 'LICENSE'
   workflow_dispatch:
 
