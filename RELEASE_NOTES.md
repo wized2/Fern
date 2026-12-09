@@ -1,5 +1,10 @@
-# Fern 1.17.2
+# Fern 1.17.3
+
+**Fixed**
+- Power draw was shown about 1000 times too high.
+- Battery time left is smoothed, so one busy moment no longer swings it.
+- RAM is shown in decimal GB, matching the size on the box and other apps.
 
 **Changed**
-- CPU uses real per-core idle time where your phone allows it, so the percentage matches actual load without Shizuku or root.
-- If your phone blocks that, the gauge is now labelled "Clock speed" and shows the share of max clock. It no longer turns red.
+- Home opens with one greeting card. Battery time and power moved into the Battery card.
+- Details shows the system partition next to data storage.

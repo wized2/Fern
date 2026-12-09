@@ -89,94 +89,54 @@ internal fun HomeContent(
             .padding(horizontal = if (compact) 14.dp else 18.dp, vertical = if (compact) 10.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            shape = MaterialTheme.shapes.extraLarge,
             modifier = Modifier.fillMaxWidth()
         ) {
-            PulseOrb(pulse?.level ?: InsightLevel.Good)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    Insights.greeting(hour),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 6.dp)
+            ) {
+                PulseOrb(pulse?.level ?: InsightLevel.Good)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        Insights.greeting(hour),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        pulse?.headline ?: "Taking your phone's pulse…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (pulse != null) levelColor(pulse.level) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                val haptic = LocalHapticFeedback.current
+                var spin by remember { mutableIntStateOf(0) }
+                val spinDeg by animateFloatAsState(
+                    spin * 360f,
+                    animationSpec = tween(600, easing = FastOutSlowInEasing),
+                    label = "refreshSpin"
                 )
-                Text(
-                    pulse?.headline ?: "Taking your phone's pulse…",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (pulse != null) levelColor(pulse.level) else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                LiveStatus(lastUpdatedMs, s?.thermalLabel)
-            }
-            val haptic = LocalHapticFeedback.current
-            var spin by remember { mutableIntStateOf(0) }
-            val spinDeg by animateFloatAsState(
-                spin * 360f,
-                animationSpec = tween(600, easing = FastOutSlowInEasing),
-                label = "refreshSpin"
-            )
-            IconButton(onClick = {
-                if (haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                spin++
-                onRefreshNow()
-            }) {
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.refresh_now),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.rotate(spinDeg)
-                )
+                IconButton(onClick = {
+                    if (haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    spin++
+                    onRefreshNow()
+                }) {
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.refresh_now),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.rotate(spinDeg)
+                    )
+                }
             }
         }
         if (s == null) {
             LoadingSkeleton()
             return
-        }
-        if (pulse != null) Reveal(0) { InsightsCard(pulse) }
-        s.batteryTimeEstimateMin?.let { mins ->
-            Reveal(0) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        (if (s.batteryCharging) "Full in about " else "Battery lasts about ") + formatMinutes(mins) +
-                            " · ${s.batteryPercent}%",
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
-            }
-        }
-        if (showStats) Reveal(0) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PeakChip("Avg CPU", String.format("%.0f%%", avgCpu), Modifier.weight(1f))
-            PeakChip("Avg RAM", String.format("%.0f%%", avgRam), Modifier.weight(1f))
-            PeakChip(
-                "Uptime",
-                if (s.uptimeHours >= 24f) String.format("%.1fd", s.uptimeHours / 24f)
-                else String.format("%.1fh", s.uptimeHours),
-                Modifier.weight(1f)
-            )
-        }
-        }
-        s.batteryPowerMw?.let { mw ->
-            val watts = kotlin.math.abs(mw) / 1000f
-            Text(
-                buildString {
-                    append(if (s.batteryCharging) "Charging ~" else "Draw ~")
-                    append(String.format("%.2f W", watts))
-                    s.batteryTempC?.let { append(" · "); append(TempUnit.fmt(it)) }
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
         Reveal(1) {
         Row(
@@ -217,6 +177,21 @@ internal fun HomeContent(
                 )
             }
         }
+        if (showStats) Reveal(2) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PeakChip("Avg CPU", String.format("%.0f%%", avgCpu), Modifier.weight(1f))
+            PeakChip("Avg RAM", String.format("%.0f%%", avgRam), Modifier.weight(1f))
+            PeakChip(
+                "Uptime",
+                if (s.uptimeHours >= 24f) String.format("%.1fd", s.uptimeHours / 24f)
+                else String.format("%.1fh", s.uptimeHours),
+                Modifier.weight(1f)
+            )
+        }
+        }
         Reveal(3) {
         ThermalBar(
             tempC = s.batteryTempC,
@@ -242,6 +217,17 @@ internal fun HomeContent(
             buildString {
                 append("${s.batteryPercent}%")
                 if (s.batteryCharging) append(" · charging")
+                s.batteryTimeEstimateMin?.let {
+                    append(" · ")
+                    append(if (s.batteryCharging) "full in " else "")
+                    append(formatMinutes(it))
+                    if (!s.batteryCharging) append(" left")
+                }
+                s.batteryPowerMw?.let { mw ->
+                    append(" · ")
+                    append(if (s.batteryCharging) "charging " else "using ")
+                    append(String.format("%.2f W", kotlin.math.abs(mw) / 1000f))
+                }
                 s.batteryTempC?.let { append(" · "); append(TempUnit.fmt(it)) }
             },
             warn = if (s.batteryCharging) 0 else 2
