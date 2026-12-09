@@ -186,10 +186,15 @@ internal fun HomeContent(
             val cpuSub = if (s.cpuAvailable) {
                 String.format("%.0f%%", s.cpuPercent)
             } else {
-                s.loadAvg1?.let { String.format("~%.0f%% · load %.2f", s.cpuPercent, it) }
-                    ?: String.format("~%.0f%% (est.)", s.cpuPercent)
+                String.format("%.0f%% of max clock", s.cpuPercent)
             }
-            Gauge("CPU", s.cpuPercent, cpuSub, Modifier.weight(1f))
+            Gauge(
+                if (s.cpuAvailable) "CPU" else "Clock speed",
+                s.cpuPercent,
+                cpuSub,
+                Modifier.weight(1f),
+                alert = s.cpuAvailable
+            )
             Gauge(
                 "RAM",
                 s.ramPercent,

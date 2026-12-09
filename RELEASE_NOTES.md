@@ -1,6 +1,5 @@
-# Fern 1.17.1
-
-Build and packaging update. No change to how the app works. Same permissions: no internet, nothing sent anywhere.
+# Fern 1.17.2
 
 **Changed**
-- Reproducible release builds, so the same signed APK can be published on F-Droid and GitHub.
+- CPU uses real per-core idle time where your phone allows it, so the percentage matches actual load without Shizuku or root.
+- If your phone blocks that, the gauge is now labelled "Clock speed" and shows the share of max clock. It no longer turns red.

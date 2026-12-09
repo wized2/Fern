@@ -346,9 +346,62 @@ object SystemMetrics {
         }
         // dumpsys cpuinfo (may need DUMP permission; still try)
         readCpuFromDumpsys()?.let { return it to true }
+        // Per-core idle residency from sysfs: real load where the kernel exposes it to apps
+        readCpuFromIdle()?.let { return it to true }
         // Clock scaling as activity proxy when tick counters are blocked (CPU-Z style fallback)
         readCpuFromFreq(freqs)?.let { return it to false }
         return cpuFromLoad(cores, load)
+    }
+
+    @Volatile private var idlePrevUs = LongArray(0)
+    @Volatile private var idlePrevAt = -1L
+
+    /**
+     * Load from cpuidle residency: busy = 1 - (idle time delta / wall time delta), averaged over
+     * online cores. Returns null on the first tick, when cpuidle is unreadable, or when counters
+     * do not move (no cpuidle support), so callers can fall back.
+     */
+    private fun readCpuFromIdle(): Float? {
+        val dirs = cpuDirs()
+        val now = SystemClock.elapsedRealtime()
+        val cur = LongArray(dirs.size) { -1L }
+        for ((i, d) in dirs.withIndex()) {
+            if (readLongFile(File(d, "online")) == 0L) continue
+            val states = try {
+                File(d, "cpuidle").listFiles { f -> f.name.startsWith("state") }
+            } catch (_: Exception) { null } ?: continue
+            var total = 0L
+            var ok = false
+            for (st in states) {
+                readLongFile(File(st, "time"))?.let { total += it; ok = true }
+            }
+            if (ok) cur[i] = total
+        }
+        val prev = idlePrevUs
+        val prevAt = idlePrevAt
+        if (cur.all { it < 0L }) return null
+        val wallMs = now - prevAt
+        if (prevAt < 0L || prev.size != cur.size || wallMs < 200L) {
+            if (prevAt < 0L || prev.size != cur.size || wallMs >= 200L) {
+                idlePrevUs = cur
+                idlePrevAt = now
+            }
+            return null
+        }
+        var sum = 0f
+        var n = 0
+        var moved = false
+        for (i in cur.indices) {
+            if (cur[i] < 0L || prev[i] < 0L || cur[i] < prev[i]) continue
+            val idleUs = cur[i] - prev[i]
+            if (idleUs > 0L) moved = true
+            val idleFrac = (idleUs / (wallMs * 1000f)).coerceIn(0f, 1f)
+            sum += (1f - idleFrac) * 100f
+            n++
+        }
+        idlePrevUs = cur
+        idlePrevAt = now
+        return if (n == 0 || !moved) null else (sum / n).coerceIn(0f, 100f)
     }
 
     /** Rough activity from avg(cur/max) across cores: not true utilization but better than a stuck 0. */

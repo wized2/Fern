@@ -113,7 +113,7 @@ internal fun HomeTrendsCard(
 
     val subtitle = when {
         idx != null -> ChartMath.ageLabel(ageSec)
-        selected == HomeMetric.Cpu -> if (cpuEstimated) "Estimated from system load" else "Processor load"
+        selected == HomeMetric.Cpu -> if (cpuEstimated) "Clock speed, not load (enable Shizuku for load)" else "Processor load"
         selected == HomeMetric.Ram -> "Memory in use"
         selected == HomeMetric.Net -> netLabel
         else -> "Charge level"
