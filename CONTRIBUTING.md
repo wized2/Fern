@@ -40,3 +40,7 @@ cd Fern
 ## Mentoring
 
 Stuck for >15 minutes? Comment on the issue with the error. We prioritize `good first issue` reviews.
+
+## AI-assisted contributions
+
+You may use AI tools to write code, tests or docs. You remain responsible for the change: read it, build it, run the tests and make sure it does what the pull request says before you submit it.
