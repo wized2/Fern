@@ -1,0 +1,9 @@
+{
+  "_comment": "Single source of truth for badge and button colors. After editing, run: node assets/badges/generate.js",
+  "label":   { "bg": "#DDE5DB", "fg": "#2B322C" },
+  "primary": { "bg": "#1B7A3D", "fg": "#FFFFFF" },
+  "tonal":   { "bg": "#C9EDD1", "fg": "#0A3A1B" },
+  "warn":    { "bg": "#FFE7B3", "fg": "#3A2A00" },
+  "bad":     { "bg": "#FFDAD6", "fg": "#410002" },
+  "unknown": { "bg": "#E7E0EC", "fg": "#1D1B20" }
+}

@@ -3,13 +3,13 @@
 const REPO = 'wized2/Fern';
 const GH = 'https://api.github.com';
 const FONT = "Roboto,'Segoe UI',Helvetica,Arial,sans-serif";
+const T = require('./_theme.json');
 const C = {
-  label: ['#DDE5DB', '#2B322C'],
-  ok: ['#C9EDD1', '#0A3A1B'],
-  bad: ['#FFDAD6', '#410002'],
-  warn: ['#FFE7B3', '#3A2A00'],
-  unk: ['#E7E0EC', '#1D1B20'],
-  purple: ['#E9DDFF', '#22005D'],
+  label: [T.label.bg, T.label.fg],
+  ok: [T.tonal.bg, T.tonal.fg],
+  warn: [T.warn.bg, T.warn.fg],
+  bad: [T.bad.bg, T.bad.fg],
+  unk: [T.unknown.bg, T.unknown.fg],
 };
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,13 +64,13 @@ module.exports = async (req, res) => {
     } else if (type === 'stars') {
       const d = await gh('/repos/' + REPO);
       const n = d.stargazers_count;
-      out = svg('stars', n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n), C.warn);
+      out = svg('stars', n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n), C.ok);
     } else if (type === 'license') {
       out = svg('license', 'MIT', C.ok);
     } else if (type === 'android') {
       out = svg('Android', '8.0+', C.ok);
     } else if (type === 'material') {
-      out = svg('Material You', '3', C.purple);
+      out = svg('Material You', '3', C.ok);
     } else {
       res.status(400).send('unknown type');
       return;
