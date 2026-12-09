@@ -77,7 +77,9 @@ data class SystemSnapshot(
     /** Minutes to empty (discharging) or to full (charging); null when it cannot be trusted. */
     val batteryTimeEstimateMin: Int? = null,
     /** Charge cycles the battery has been through (Android 14+ on supported devices); null when not reported. */
-    val batteryCycleCount: Int? = null
+    val batteryCycleCount: Int? = null,
+    /** Space used on the system partition, shown next to the data partition so the totals add up. */
+    val systemUsedGb: Float? = null
 )
 
 /** Re-reads a slow-changing value at most once per [ttlMs]. */
@@ -214,8 +216,9 @@ object SystemMetrics {
             lowMemory = lowMem,
             batteryPowerMw = battery.powerMw,
             batteryCycleCount = battery.cycleCount,
+            systemUsedGb = readSystemUsedGb(),
             batteryTimeEstimateMin = MetricsParse.batteryTimeEstimateMinutes(
-                battery.chargeUah?.toLong(), battery.pct, battery.currentUa, battery.charging
+                battery.chargeUah?.toLong(), battery.pct, smoothDrawUa(battery.currentUa), battery.charging
             )
         )
     }
@@ -267,8 +270,8 @@ object SystemMetrics {
             }
         } catch (_: Exception) { }
         val powerMw = if (voltage != null && currentUa != null) {
-            // µA × mV → mW: (ua/1000) * (mv/1000) * 1000 = ua * mv / 1e6 * 1000 = ua*mv/1000
-            (currentUa.toLong() * voltage.toLong()) / 1000f
+            // µA × mV = 1e-9 W, so mW = µA × mV / 1e6
+            (currentUa.toLong() * voltage.toLong()) / 1_000_000f
         } else null
         // BatteryManager.EXTRA_CYCLE_COUNT (Android 14+); read by key so older systems simply return -1.
         val cycles = intent.getIntExtra("android.os.extra.CYCLE_COUNT", -1).takeIf { it > 0 }
@@ -415,6 +418,26 @@ object SystemMetrics {
             n++
         }
         return if (n == 0) null else (sum / n).coerceIn(0f, 100f)
+    }
+
+    private fun readSystemUsedGb(): Float? = try {
+        val st = StatFs(Environment.getRootDirectory().path)
+        ((st.totalBytes - st.availableBytes).coerceAtLeast(0L) / 1e9f).takeIf { it > 0f }
+    } catch (_: Exception) {
+        null
+    }
+
+    private var emaDrawUa = -1.0
+    private var emaAtMs = 0L
+
+    /** Exponential average of |current| so one busy instant doesn't swing the time-left estimate. */
+    private fun smoothDrawUa(currentUa: Int?): Int? {
+        if (currentUa == null) return null
+        val now = SystemClock.elapsedRealtime()
+        val x = kotlin.math.abs(currentUa.toLong()).toDouble()
+        emaDrawUa = if (emaDrawUa < 0 || now - emaAtMs > 60_000L) x else emaDrawUa * 0.85 + x * 0.15
+        emaAtMs = now
+        return emaDrawUa.toLong().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 
     private fun readLongFile(f: File): Long? = try {

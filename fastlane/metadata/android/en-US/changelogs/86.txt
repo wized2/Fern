@@ -1,0 +1,1 @@
+Fixed power draw shown 1000x too high, smoother battery time left, RAM in decimal GB. Simpler home header.

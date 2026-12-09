@@ -153,7 +153,8 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             SpecRow("RAM free", formatMb(s.freeRamMb))
             SpecRow("RAM total", formatMb(s.ramTotalMb))
             SpecRow("App heap", "${formatMb(s.appHeapUsedMb)} / ${formatMb(s.appHeapMaxMb)}")
-            SpecRow("Storage", String.format("%.1f / %.1f GB", s.storageUsedGb, s.storageTotalGb))
+            SpecRow("Storage (data)", String.format("%.1f / %.1f GB", s.storageUsedGb, s.storageTotalGb))
+            s.systemUsedGb?.let { SpecRow("System partition", String.format("%.1f GB used", it)) }
             val extFree = s.externalStorageFreeGb
             val extTotal = s.externalStorageTotalGb
             if (extFree != null && extTotal != null) {

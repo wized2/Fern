@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 internal fun formatMb(mb: Long): String {
-    return if (mb >= 1024) String.format("%.2f GB", mb / 1024.0) else "$mb MB"
+    // mb is MiB. Show decimal units so it matches the marketed size and other apps (3.72 GiB = 3.99 GB).
+    val bytes = mb * 1_048_576.0
+    return if (bytes >= 1e9) String.format("%.2f GB", bytes / 1e9) else String.format("%.0f MB", bytes / 1e6)
 }
 
 internal fun formatRate(kbps: Float): String {
