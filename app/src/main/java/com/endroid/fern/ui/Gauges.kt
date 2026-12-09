@@ -89,7 +89,8 @@ internal fun Gauge(
     title: String,
     percent: Float,
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    alert: Boolean = true
 ) {
     val a by animateFloatAsState(
         percent.coerceIn(0f, 100f) / 100f,
@@ -99,6 +100,7 @@ internal fun Gauge(
     val track = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
     val cs = MaterialTheme.colorScheme
     val arcTarget = when {
+        !alert -> cs.primary
         percent >= 90f -> cs.error
         percent >= 75f -> Color(0xFFE6A817)
         else -> cs.primary

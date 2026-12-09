@@ -92,9 +92,9 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             s.cpuMaxMhz?.let { SpecRow("Max clock", formatMhz(it)) }
             SpecRow("Governor", s.cpuGovernor.ifBlank { "—" })
             SpecRow(
-                "CPU",
+                if (s.cpuAvailable) "CPU" else "Clock speed",
                 if (s.cpuAvailable) String.format("%.1f%%", s.cpuPercent)
-                else String.format("~%.1f%% (est.)", s.cpuPercent)
+                else String.format("%.0f%% of max clock", s.cpuPercent)
             )
             s.loadAvg1?.let {
                 SpecRow(

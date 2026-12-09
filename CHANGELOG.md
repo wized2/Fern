@@ -2,6 +2,12 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.17.2
+
+**Changed**
+* CPU now reads real per-core idle time where the phone allows it, which gives true load without Shizuku or root
+* When it can't, the gauge is labelled "Clock speed" (share of max clock) and no longer turns red, since clock speed is not load
+
 ## 1.17.1
 
 **Changed**

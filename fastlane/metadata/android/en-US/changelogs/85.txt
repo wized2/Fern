@@ -1,0 +1,1 @@
+CPU now shows real load where the phone allows it. Otherwise the gauge says "Clock speed" instead of a misleading CPU percentage.
