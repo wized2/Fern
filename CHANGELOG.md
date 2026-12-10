@@ -2,6 +2,13 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## Unreleased
+
+**Added**
+* Tap CPU, RAM, thermal, storage or battery on Home to open a detail sheet with technical information and a session low, average and high
+* New Network card on Home showing the Wi-Fi name or mobile carrier and live speed; the sheet adds signal, link speed, band, Wi-Fi standard, IP address, SIM, roaming and more
+* The Wi-Fi name is optional: Android requires location access to share it, so Fern asks only when you tap *Show Wi-Fi name*
+
 ## 1.17.3
 
 **Fixed**
