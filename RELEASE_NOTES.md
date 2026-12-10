@@ -1,9 +1,10 @@
-# Fern 1.11.3
+# Fern 1.17.3
 
-Docs & discoverability polish.
+**Fixed**
+- Power draw was shown about 1000 times too high.
+- Battery time left is smoothed, so one busy moment no longer swings it.
+- RAM is shown in decimal GB, matching the size on the box and other apps.
 
-- README badges fixed (workflow path + shields for release / stars)
-- Issue templates + funding metadata
-- Cross-links to Latch / Subcord
-
-App logic unchanged from 1.11.2; re-release for store/listing consistency.
+**Changed**
+- Home opens with one greeting card. Battery time and power moved into the Battery card.
+- Details shows the system partition next to data storage.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Exported history files are written here and shared by content URI, never by raw path. -->
+    <cache-path name="exports" path="export/" />
+</paths>

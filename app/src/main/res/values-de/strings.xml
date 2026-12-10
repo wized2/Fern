@@ -1,4 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fern</string>
+    <string name="widget_battery_desc">Fern Akkustatus</string>
+    <string name="widget_ram_desc">Fern RAM-Auslastung</string>
+    <string name="widget_battery_title">Akku</string>
+    <string name="widget_ram_title">RAM</string>
+    <string name="nav_home">Start</string>
+    <string name="nav_details">Details</string>
+    <string name="nav_active_apps">Apps</string>
+    <string name="nav_more">Mehr</string>
+    <string name="back">Zurück</string>
+    <string name="more_title">Mehr</string>
+    <string name="more_tests">Tests</string>
+    <string name="more_tests_sub">Gerätetests ausführen</string>
+    <string name="more_settings">Einstellungen</string>
+    <string name="more_settings_sub">Design, Aktualisierungsrate, Bildschirm</string>
+    <string name="more_sensors">Sensoren</string>
+    <string name="more_sensors_sub">Auf diesem Gerät verfügbare Sensoren</string>
+    <string name="active_apps_title">Aktive Apps</string>
+    <string name="active_apps_permission_title">Zugriff auf Nutzungsdaten erforderlich</string>
+    <string name="active_apps_permission_body">Fern kann anzeigen, welche Apps zuletzt im Vordergrund waren. Die Daten bleiben auf diesem Gerät und verlassen es nie. Erteile den Zugriff auf Nutzungsdaten in den Systemeinstellungen, um diesen Tab zu aktivieren.</string>
+    <string name="active_apps_open_settings">Nutzungszugriff öffnen</string>
+    <string name="active_apps_window_15m">15 Min.</string>
+    <string name="active_apps_window_1h">1 Stunde</string>
+    <string name="active_apps_window_24h">24 Stunden</string>
+    <string name="active_apps_system">Systemapps</string>
+    <string name="active_apps_now">Jetzt aktiv</string>
+    <string name="active_apps_footer">Android erlaubt Apps nicht, CPU oder RAM anderer Apps zu sehen. Hier siehst du, welche Apps zuletzt aktiv waren.</string>
+    <string name="active_apps_empty">Keine Aktivität in diesem Zeitraum</string>
+    <string name="active_apps_open_info">App-Info</string>
+    <string name="active_apps_used_ago">Vor %1$s verwendet</string>
+    <string name="active_apps_fg_time">Vordergrund: %1$s</string>
+    <string name="sensors_title">Sensoren</string>
+    <string name="sensors_count">%1$d Sensoren</string>
+    <string name="sensors_empty">Keine Sensoren gemeldet</string>
+    <string name="sensors_vendor">Hersteller</string>
+    <string name="sensors_range">Max. Reichweite</string>
+    <string name="sensors_resolution">Auflösung</string>
+    <string name="sensors_power">Stromverbrauch</string>
+    <string name="loading_metrics">Systemwerte werden geladen</string>
+    <string name="refresh_now">Jetzt aktualisieren</string>
+    <string name="tile_overlay_label">Schwebende Werte</string>
+    <string name="shortcut_details">Details</string>
+    <string name="shortcut_apps">Aktive Apps</string>
 </resources>

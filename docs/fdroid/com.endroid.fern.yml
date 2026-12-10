@@ -1,0 +1,35 @@
+# Draft metadata for the F-Droid "fdroiddata" repository (metadata/com.endroid.fern.yml).
+# Submit as a merge request at https://gitlab.com/fdroid/fdroiddata after a build check.
+Categories:
+  - System
+License: MIT
+AuthorName: endroid
+SourceCode: https://github.com/wized2/Fern
+IssueTracker: https://github.com/wized2/Fern/issues
+Changelog: https://github.com/wized2/Fern/blob/HEAD/CHANGELOG.md
+
+AutoName: Fern
+RepoType: git
+Repo: https://github.com/wized2/Fern.git
+
+# Publish the upstream-signed APK when the F-Droid build is byte-identical to it.
+Binaries: https://github.com/wized2/Fern/releases/download/v%v/Fern-release.apk
+
+Builds:
+  - versionName: 1.17.1
+    versionCode: 84
+    commit: 84bf60dcf4355698fb4e3c08313d42742ec6b965
+    subdir: app
+    # The tag commit also carries the site APK (download/); F-Droid's scanner rejects binaries.
+    rm:
+      - download/Fern-release.apk
+    gradle:
+      - stable
+
+# SHA-256 of the release signing certificate (same key as the GitHub release APK).
+AllowedAPKSigningKeys: a97be3e0460cdae458250b8261d62b5abf79a06e4a6d9fe6d94b04daff513ed2
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.17.1
+CurrentVersionCode: 84

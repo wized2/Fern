@@ -73,17 +73,63 @@ data class SystemSnapshot(
     /** ActivityManager reports system under memory pressure. */
     val lowMemory: Boolean = false,
     /** Approx battery power in mW (voltage × current); null if unknown. */
-    val batteryPowerMw: Float? = null
+    val batteryPowerMw: Float? = null,
+    /** Minutes to empty (discharging) or to full (charging); null when it cannot be trusted. */
+    val batteryTimeEstimateMin: Int? = null,
+    /** Charge cycles the battery has been through (Android 14+ on supported devices); null when not reported. */
+    val batteryCycleCount: Int? = null,
+    /** Space used on the system partition, shown next to the data partition so the totals add up. */
+    val systemUsedGb: Float? = null
 )
 
+/** Re-reads a slow-changing value at most once per [ttlMs]. */
+private class Ttl<T>(private val ttlMs: Long) {
+    private var at = Long.MIN_VALUE
+    private var value: T? = null
+
+    @Synchronized
+    fun get(load: () -> T): T {
+        val now = SystemClock.elapsedRealtime()
+        if (at == Long.MIN_VALUE || now - at >= ttlMs) {
+            value = load()
+            at = now
+        }
+        @Suppress("UNCHECKED_CAST")
+        return value as T
+    }
+}
+
 object SystemMetrics {
+
+    private val governorCache = Ttl<String>(5_000L)
+    private val displayCache = Ttl<DisplayInfo>(2_000L)
+    private val externalCache = Ttl<Pair<Float, Float>?>(30_000L)
+    @Volatile private var lastNetKBps = 0f
 
     @Volatile private var prevIdle: Long = -1
     @Volatile private var prevTotal: Long = -1
     @Volatile private var prevNetBytes: Long = -1
     @Volatile private var prevNetAt: Long = 0
-    @Volatile private var coreMhzCacheAt: Long = 0
-    @Volatile private var coreMhzCache: List<Int> = emptyList()
+
+    private val CPU_DIR = Regex("cpu\\d+")
+
+    /** After this many consecutive failed reads a /proc file is treated as blocked. */
+    private const val BLOCK_AFTER_FAILS = 3
+    /** How long a blocked /proc file is skipped before it is probed again. */
+    private const val BLOCK_RETRY_MS = 60_000L
+
+    @Volatile private var statFails = 0
+    @Volatile private var statBlockedUntil = 0L
+    @Volatile private var loadFails = 0
+    @Volatile private var loadBlockedUntil = 0L
+
+    // Values that cannot change while the process lives are read once.
+    @Volatile private var cpuDirsCache: List<File>? = null
+    private val cpuMaxKhz = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val securityPatchCache: String by lazy { readSecurityPatch() }
+    private val kernelVersionCache: String by lazy { readKernelVersion() }
+    private val maxMhzCache: Int? by lazy { readMaxCpuMhz() }
+    @Volatile private var sensorCountCache = -1
 
     fun capture(context: Context): SystemSnapshot {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -104,8 +150,9 @@ object SystemMetrics {
         val battery = readBattery(context)
         val load = readLoadAvg()
         val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-        val (cpuPct, cpuOk) = readCpuPercentAccurate(cores, load)
-        val maxMhz = readMaxCpuMhz()
+        val freqs = readCurFreqsKhz()
+        val (cpuPct, cpuOk) = readCpuPercentAccurate(cores, load, freqs)
+        val maxMhz = maxMhzCache
         val net = readNetwork(context)
         val netKBps = readNetworkKBps()
         val uptime = SystemClock.elapsedRealtime() / 3_600_000f
@@ -113,8 +160,8 @@ object SystemMetrics {
         val heapUsed = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)
         val heapMax = runtime.maxMemory() / (1024 * 1024)
         val thermal = readThermal(context)
-        val display = readDisplay(context)
-        val ext = readExternalStorage()
+        val display = displayCache.get { readDisplay(context) }
+        val ext = externalCache.get { readExternalStorage() }
 
         return SystemSnapshot(
             ramUsedMb = usedRam / (1024 * 1024),
@@ -149,16 +196,17 @@ object SystemMetrics {
             batteryVoltageMv = battery.voltageMv,
             batteryCurrentUa = battery.currentUa,
             batteryTechnology = battery.technology,
-            securityPatch = readSecurityPatch(),
-            kernelVersion = readKernelVersion(),
+            securityPatch = securityPatchCache,
+            kernelVersion = kernelVersionCache,
             buildFingerprint = Build.FINGERPRINT ?: "?",
             displayWidthPx = display.widthPx,
             displayHeightPx = display.heightPx,
             displayDensityDpi = display.densityDpi,
             displayRefreshHz = display.refreshHz,
-            cpuCurMhz = readCpuCurMhz(),
-            cpuCoreMhz = readCpuCoreMhz(),
-            cpuGovernor = readCpuGovernor(),
+            cpuCurMhz = if (freqs.isEmpty()) null
+                else (freqs.sumOf { it.second } / freqs.size / 1000L).toInt().coerceAtLeast(0),
+            cpuCoreMhz = freqs.map { (it.second / 1000L).toInt() },
+            cpuGovernor = governorCache.get { readCpuGovernor() },
             freeRamMb = availRam / (1024 * 1024),
             localeTag = java.util.Locale.getDefault().toLanguageTag(),
             timeZoneId = java.util.TimeZone.getDefault().id,
@@ -166,7 +214,12 @@ object SystemMetrics {
             externalStorageFreeGb = ext?.first,
             externalStorageTotalGb = ext?.second,
             lowMemory = lowMem,
-            batteryPowerMw = battery.powerMw
+            batteryPowerMw = battery.powerMw,
+            batteryCycleCount = battery.cycleCount,
+            systemUsedGb = readSystemUsedGb(),
+            batteryTimeEstimateMin = MetricsParse.batteryTimeEstimateMinutes(
+                battery.chargeUah?.toLong(), battery.pct, smoothDrawUa(battery.currentUa), battery.charging
+            )
         )
     }
 
@@ -178,7 +231,9 @@ object SystemMetrics {
         val voltageMv: Int?,
         val currentUa: Int?,
         val technology: String,
-        val powerMw: Float? = null
+        val powerMw: Float? = null,
+        val chargeUah: Int? = null,
+        val cycleCount: Int? = null
     )
 
     private fun readBattery(context: Context): BatteryInfo {
@@ -186,7 +241,7 @@ object SystemMetrics {
             ?: return BatteryInfo(-1, false, null, "Unknown", null, null, "?", null)
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-        val pct = (level * 100) / scale
+        val pct = MetricsParse.batteryPercent(level, scale)
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
             status == BatteryManager.BATTERY_STATUS_FULL
@@ -204,46 +259,48 @@ object SystemMetrics {
         val voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1).takeIf { it > 0 }
         val tech = intent.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY)?.takeIf { it.isNotBlank() } ?: "?"
         var currentUa: Int? = null
+        var chargeUah: Int? = null
         try {
             val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
             if (bm != null) {
                 val ua = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
                 if (ua != Int.MIN_VALUE && ua != 0) currentUa = ua
+                val cc = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+                if (cc != Int.MIN_VALUE && cc > 0) chargeUah = cc
             }
         } catch (_: Exception) { }
         val powerMw = if (voltage != null && currentUa != null) {
-            // µA × mV → mW: (ua/1000) * (mv/1000) * 1000 = ua * mv / 1e6 * 1000 = ua*mv/1000
-            (currentUa.toLong() * voltage.toLong()) / 1000f
+            // µA × mV = 1e-9 W, so mW = µA × mV / 1e6
+            (currentUa.toLong() * voltage.toLong()) / 1_000_000f
         } else null
-        return BatteryInfo(pct, charging, temp, health, voltage, currentUa, tech, powerMw)
+        // BatteryManager.EXTRA_CYCLE_COUNT (Android 14+); read by key so older systems simply return -1.
+        val cycles = intent.getIntExtra("android.os.extra.CYCLE_COUNT", -1).takeIf { it > 0 }
+        return BatteryInfo(pct, charging, temp, health, voltage, currentUa, tech, powerMw, chargeUah, cycles)
     }
 
-    private fun parseProcStatLine(line: String?): Pair<Long, Long>? =
-        MetricsParse.parseProcStatLine(line)
-
-    private fun readProcStat(): Pair<Long, Long>? {
+    /** First line of [path], or null. Tries two read paths; both fail the same way when SELinux blocks us. */
+    private fun readFirstLine(path: String): String? {
         try {
-            parseProcStatLine(File("/proc/stat").bufferedReader().use { it.readLine() })?.let { return it }
+            File(path).bufferedReader().use { it.readLine() }?.let { return it }
         } catch (_: Exception) { }
         try {
-            RandomAccessFile("/proc/stat", "r").use { raf ->
-                parseProcStatLine(raf.readLine())?.let { return it }
-            }
-        } catch (_: Exception) { }
-        try {
-            File("/proc/stat").inputStream().bufferedReader().use { br ->
-                parseProcStatLine(br.readLine())?.let { return it }
-            }
-        } catch (_: Exception) { }
-        try {
-            val proc = Runtime.getRuntime().exec(arrayOf("cat", "/proc/stat"))
-            try {
-                parseProcStatLine(proc.inputStream.bufferedReader().use { it.readLine() })?.let { return it }
-            } finally {
-                proc.destroy()
-            }
+            RandomAccessFile(path, "r").use { it.readLine() }?.let { return it }
         } catch (_: Exception) { }
         return null
+    }
+
+    private fun readProcStat(): Pair<Long, Long>? {
+        val now = SystemClock.elapsedRealtime()
+        if (now < statBlockedUntil) return null
+        val parsed = MetricsParse.parseProcStatLine(readFirstLine("/proc/stat"))
+        if (parsed != null) {
+            statFails = 0
+        } else if (++statFails >= BLOCK_AFTER_FAILS) {
+            // Blocked on this device/OS: stop hitting the filesystem every refresh.
+            statBlockedUntil = now + BLOCK_RETRY_MS
+            statFails = 0
+        }
+        return parsed
     }
 
     private fun cpuFromLoad(cores: Int, load: FloatArray?): Pair<Float, Boolean> {
@@ -254,71 +311,172 @@ object SystemMetrics {
         return pct to false
     }
 
-    private fun readCpuPercentAccurate(cores: Int, load: FloatArray?): Pair<Float, Boolean> {
+    private fun readCpuPercentAccurate(
+        cores: Int,
+        load: FloatArray?,
+        freqs: List<Pair<File, Long>>
+    ): Pair<Float, Boolean> {
         // Prefer cross-tick /proc/stat delta (ViewModel samples every refresh interval).
         val nowStat = readProcStat()
         if (nowStat != null) {
             val (idle2, total2) = nowStat
             val pIdle = prevIdle
             val pTotal = prevTotal
-            if (pIdle >= 0L && pTotal > 0L && total2 > pTotal) {
-                val dTotal = total2 - pTotal
-                val dIdle = idle2 - pIdle
-                prevIdle = idle2
-                prevTotal = total2
-                if (dTotal > 0L) {
-                    val busy = ((dTotal - dIdle).toFloat() / dTotal * 100f).coerceIn(0f, 100f)
-                    return busy to true
+            if (pIdle >= 0L && pTotal > 0L) {
+                val pct = MetricsParse.cpuPercentFromDelta(pIdle, pTotal, idle2, total2)
+                if (pct != null) {
+                    prevIdle = idle2
+                    prevTotal = total2
+                    return pct to true
                 }
-            } else {
-                // Seed baselines; try a short dual sample only when we have no prior tick.
-                prevIdle = idle2
-                prevTotal = total2
-                try {
-                    Thread.sleep(180)
-                } catch (_: InterruptedException) { }
-                val second = readProcStat()
-                if (second != null) {
-                    val (idle3, total3) = second
-                    val dTotal = total3 - total2
-                    val dIdle = idle3 - idle2
-                    prevIdle = idle3
-                    prevTotal = total3
-                    if (dTotal > 0L) {
-                        val busy = ((dTotal - dIdle).toFloat() / dTotal * 100f).coerceIn(0f, 100f)
-                        return busy to true
-                    }
-                }
+            }
+            // No usable prior tick (first run, counter reset, or no jiffies elapsed):
+            // seed the baseline and take one short dual sample.
+            prevIdle = idle2
+            prevTotal = total2
+            try {
+                Thread.sleep(180)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+            val second = readProcStat()
+            if (second != null) {
+                val (idle3, total3) = second
+                prevIdle = idle3
+                prevTotal = total3
+                MetricsParse.cpuPercentFromDelta(idle2, total2, idle3, total3)?.let { return it to true }
             }
         }
         // dumpsys cpuinfo (may need DUMP permission; still try)
         readCpuFromDumpsys()?.let { return it to true }
+        // Per-core idle residency from sysfs: real load where the kernel exposes it to apps
+        readCpuFromIdle()?.let { return it to true }
         // Clock scaling as activity proxy when tick counters are blocked (CPU-Z style fallback)
-        readCpuFromFreq()?.let { return it to false }
+        readCpuFromFreq(freqs)?.let { return it to false }
         return cpuFromLoad(cores, load)
     }
 
-    /** Rough activity from avg(cur/max) across cores — not true utilization but better than a stuck 0. */
-    private fun readCpuFromFreq(): Float? {
-        return try {
-            val base = File("/sys/devices/system/cpu")
-            val dirs = base.listFiles()?.filter { it.name.matches(Regex("cpu\\d+")) }.orEmpty()
-            var sum = 0f
-            var n = 0
-            for (dir in dirs) {
-                val curF = File(dir, "cpufreq/scaling_cur_freq")
-                val maxF = File(dir, "cpufreq/cpuinfo_max_freq")
-                if (!curF.canRead() || !maxF.canRead()) continue
-                val cur = curF.readText().trim().toFloatOrNull() ?: continue
-                val max = maxF.readText().trim().toFloatOrNull() ?: continue
-                if (max <= 0f) continue
-                sum += (cur / max * 100f).coerceIn(0f, 100f)
-                n++
+    @Volatile private var idlePrevUs = LongArray(0)
+    @Volatile private var idlePrevAt = -1L
+
+    /**
+     * Load from cpuidle residency: busy = 1 - (idle time delta / wall time delta), averaged over
+     * online cores. Returns null on the first tick, when cpuidle is unreadable, or when counters
+     * do not move (no cpuidle support), so callers can fall back.
+     */
+    private fun readCpuFromIdle(): Float? {
+        val dirs = cpuDirs()
+        val now = SystemClock.elapsedRealtime()
+        val cur = LongArray(dirs.size) { -1L }
+        for ((i, d) in dirs.withIndex()) {
+            if (readLongFile(File(d, "online")) == 0L) continue
+            val states = try {
+                File(d, "cpuidle").listFiles { f -> f.name.startsWith("state") }
+            } catch (_: Exception) { null } ?: continue
+            var total = 0L
+            var ok = false
+            for (st in states) {
+                readLongFile(File(st, "time"))?.let { total += it; ok = true }
             }
-            if (n == 0) null else (sum / n).coerceIn(0f, 100f)
-        } catch (_: Exception) {
-            null
+            if (ok) cur[i] = total
         }
+        val prev = idlePrevUs
+        val prevAt = idlePrevAt
+        if (cur.all { it < 0L }) return null
+        val wallMs = now - prevAt
+        if (prevAt < 0L || prev.size != cur.size || wallMs < 200L) {
+            if (prevAt < 0L || prev.size != cur.size || wallMs >= 200L) {
+                idlePrevUs = cur
+                idlePrevAt = now
+            }
+            return null
+        }
+        var sum = 0f
+        var n = 0
+        var moved = false
+        for (i in cur.indices) {
+            if (cur[i] < 0L || prev[i] < 0L || cur[i] < prev[i]) continue
+            val idleUs = cur[i] - prev[i]
+            if (idleUs > 0L) moved = true
+            val idleFrac = (idleUs / (wallMs * 1000f)).coerceIn(0f, 1f)
+            sum += (1f - idleFrac) * 100f
+            n++
+        }
+        idlePrevUs = cur
+        idlePrevAt = now
+        return if (n == 0 || !moved) null else (sum / n).coerceIn(0f, 100f)
+    }
+
+    /** Rough activity from avg(cur/max) across cores: not true utilization but better than a stuck 0. */
+    private fun readCpuFromFreq(freqs: List<Pair<File, Long>>): Float? {
+        var sum = 0f
+        var n = 0
+        for ((dir, cur) in freqs) {
+            val max = maxKhzFor(dir)
+            if (max <= 0L) continue
+            sum += (cur.toFloat() / max * 100f).coerceIn(0f, 100f)
+            n++
+        }
+        return if (n == 0) null else (sum / n).coerceIn(0f, 100f)
+    }
+
+    private fun readSystemUsedGb(): Float? = try {
+        val st = StatFs(Environment.getRootDirectory().path)
+        ((st.totalBytes - st.availableBytes).coerceAtLeast(0L) / 1e9f).takeIf { it > 0f }
+    } catch (_: Exception) {
+        null
+    }
+
+    private var emaDrawUa = -1.0
+    private var emaAtMs = 0L
+
+    /** Exponential average of |current| so one busy instant doesn't swing the time-left estimate. */
+    private fun smoothDrawUa(currentUa: Int?): Int? {
+        if (currentUa == null) return null
+        val now = SystemClock.elapsedRealtime()
+        val x = kotlin.math.abs(currentUa.toLong()).toDouble()
+        emaDrawUa = if (emaDrawUa < 0 || now - emaAtMs > 60_000L) x else emaDrawUa * 0.85 + x * 0.15
+        emaAtMs = now
+        return emaDrawUa.toLong().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    }
+
+    private fun readLongFile(f: File): Long? = try {
+        f.readText().trim().toLongOrNull()
+    } catch (_: Exception) {
+        null
+    }
+
+    /** cpuN directories, sorted by core index. The topology is static, so it is listed once. */
+    private fun cpuDirs(): List<File> {
+        cpuDirsCache?.let { return it }
+        val dirs = try {
+            File("/sys/devices/system/cpu").listFiles()
+                ?.filter { CPU_DIR.matches(it.name) }
+                ?.sortedBy { it.name.removePrefix("cpu").toIntOrNull() ?: 0 }
+                .orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (dirs.isNotEmpty()) {
+            cpuDirsCache = dirs
+            return dirs
+        }
+        return listOf(File("/sys/devices/system/cpu/cpu0"))
+    }
+
+    private fun maxKhzFor(dir: File): Long =
+        cpuMaxKhz[dir.name] ?: (readLongFile(File(dir, "cpufreq/cpuinfo_max_freq")) ?: 0L).also {
+            if (it > 0L) cpuMaxKhz[dir.name] = it
+        }
+
+    /** Current frequency (kHz) of every readable core, in core order. One sysfs pass per capture. */
+    private fun readCurFreqsKhz(): List<Pair<File, Long>> {
+        val out = ArrayList<Pair<File, Long>>(8)
+        for (dir in cpuDirs()) {
+            val khz = readLongFile(File(dir, "cpufreq/scaling_cur_freq")) ?: continue
+            if (khz > 0L) out.add(dir to khz)
+        }
+        return out
     }
 
     fun readCpuFromDumpsys(): Float? {
@@ -328,97 +486,21 @@ object SystemMetrics {
     }
 
     private fun readLoadAvg(): FloatArray? {
-        fun parse(line: String?): FloatArray? {
-            if (line.isNullOrBlank()) return null
-            val p = line.trim().split(Regex("\\s+"))
-            if (p.size < 3) return null
-            val a = p[0].toFloatOrNull() ?: return null
-            val b = p[1].toFloatOrNull() ?: return null
-            val c = p[2].toFloatOrNull() ?: return null
-            return floatArrayOf(a, b, c)
+        val now = SystemClock.elapsedRealtime()
+        if (now < loadBlockedUntil) return null
+        val parsed = MetricsParse.parseLoadavg(readFirstLine("/proc/loadavg"))
+        if (parsed != null) {
+            loadFails = 0
+        } else if (++loadFails >= BLOCK_AFTER_FAILS) {
+            loadBlockedUntil = now + BLOCK_RETRY_MS
+            loadFails = 0
         }
-        try {
-            parse(File("/proc/loadavg").bufferedReader().use { it.readLine() })?.let { return it }
-        } catch (_: Exception) { }
-        try {
-            RandomAccessFile("/proc/loadavg", "r").use { raf ->
-                parse(raf.readLine())?.let { return it }
-            }
-        } catch (_: Exception) { }
-        try {
-            val proc = Runtime.getRuntime().exec(arrayOf("cat", "/proc/loadavg"))
-            try {
-                parse(proc.inputStream.bufferedReader().use { it.readLine() })?.let { return it }
-            } finally {
-                proc.destroy()
-            }
-        } catch (_: Exception) { }
-        return null
+        return parsed
     }
 
     private fun readMaxCpuMhz(): Int? {
-        val freqs = mutableListOf<Long>()
-        try {
-            val base = File("/sys/devices/system/cpu")
-            val dirs = base.listFiles()?.filter { it.name.matches(Regex("cpu\\d+")) }.orEmpty()
-            for (dir in dirs) {
-                val f = File(dir, "cpufreq/cpuinfo_max_freq")
-                if (!f.canRead()) continue
-                val khz = f.readText().trim().toLongOrNull() ?: continue
-                if (khz > 0L) freqs.add(khz)
-            }
-        } catch (_: Exception) { }
-        if (freqs.isNotEmpty()) return (freqs.maxOrNull()!! / 1000L).toInt()
-        return try {
-            val path = "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq"
-            val khz = File(path).readText().trim().toLongOrNull() ?: return null
-            (khz / 1000).toInt()
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun readCpuCurMhz(): Int? {
-        // Average scaling_cur_freq across online cores (sysfs often works when /proc/stat does not).
-        val freqs = mutableListOf<Long>()
-        try {
-            val base = File("/sys/devices/system/cpu")
-            val dirs = base.listFiles()?.filter { it.name.matches(Regex("cpu\\d+")) }.orEmpty()
-            for (dir in dirs) {
-                val f = File(dir, "cpufreq/scaling_cur_freq")
-                if (!f.canRead()) continue
-                val khz = f.readText().trim().toLongOrNull() ?: continue
-                if (khz > 0L) freqs.add(khz)
-            }
-        } catch (_: Exception) { }
-        if (freqs.isNotEmpty()) {
-            return (freqs.average() / 1000.0).toInt().coerceAtLeast(0)
-        }
-        return try {
-            val path = "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"
-            val khz = File(path).readText().trim().toLongOrNull() ?: return null
-            (khz / 1000).toInt()
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-
-    private fun readCpuCoreMhz(): List<Int> {
-        val out = mutableListOf<Int>()
-        try {
-            val base = File("/sys/devices/system/cpu")
-            val dirs = base.listFiles()?.filter { it.name.matches(Regex("cpu\\d+")) }?.sortedBy {
-                it.name.removePrefix("cpu").toIntOrNull() ?: 0
-            }.orEmpty()
-            for (dir in dirs) {
-                val f = File(dir, "cpufreq/scaling_cur_freq")
-                if (!f.canRead()) continue
-                val khz = f.readText().trim().toLongOrNull() ?: continue
-                if (khz > 0L) out.add((khz / 1000L).toInt())
-            }
-        } catch (_: Exception) { }
-        return out
+        val max = cpuDirs().maxOfOrNull { maxKhzFor(it) } ?: 0L
+        return if (max > 0L) (max / 1000L).toInt() else null
     }
 
     private fun readCpuGovernor(): String {
@@ -502,20 +584,26 @@ object SystemMetrics {
         val now = SystemClock.elapsedRealtime()
         val prevB = prevNetBytes
         val prevT = prevNetAt
+        if (prevB < 0 || prevT <= 0L || now <= prevT) {
+            prevNetBytes = bytes
+            prevNetAt = now
+            return 0f
+        }
+        val dtSec = (now - prevT) / 1000f
+        // A too-short window (e.g. manual refresh right after a tick) is noisy: keep the baseline and last value.
+        if (dtSec < 0.3f) return lastNetKBps
         prevNetBytes = bytes
         prevNetAt = now
-        if (prevB < 0 || prevT <= 0L || now <= prevT) return 0f
-        val dtSec = (now - prevT) / 1000f
-        if (dtSec < 0.05f) return 0f
         val dBytes = (bytes - prevB).coerceAtLeast(0L)
-        return (dBytes / 1024f) / dtSec
+        return ((dBytes / 1024f) / dtSec).also { lastNetKBps = it }
     }
 
 
     private fun readSensorCount(context: Context): Int {
+        if (sensorCountCache >= 0) return sensorCountCache
         return try {
             val sm = context.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
-            sm?.getSensorList(android.hardware.Sensor.TYPE_ALL)?.size ?: 0
+            (sm?.getSensorList(android.hardware.Sensor.TYPE_ALL)?.size ?: 0).also { sensorCountCache = it }
         } catch (_: Exception) {
             0
         }

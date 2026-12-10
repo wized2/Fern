@@ -1,0 +1,1 @@
+Reproducible release builds so F-Droid and GitHub can share one signed APK. No change to how the app works.

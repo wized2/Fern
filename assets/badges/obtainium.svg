@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="40" viewBox="0 0 180 40" role="img" aria-label="Add to Obtainium">
+  <title>Add to Obtainium</title>
+  <rect width="180" height="40" rx="20" fill="#C9EDD1"/>
+  <g transform="translate(16 11) scale(0.75)" fill="#0A3A1B" color="#0A3A1B"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></g>
+  <text x="42" y="25" fill="#0A3A1B" font-family="Roboto, 'Google Sans', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" letter-spacing="0.1" textLength="114" lengthAdjust="spacingAndGlyphs">Add to Obtainium</text>
+</svg>

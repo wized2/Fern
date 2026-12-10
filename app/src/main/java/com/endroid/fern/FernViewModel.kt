@@ -1,6 +1,11 @@
 package com.endroid.fern
 
 import com.endroid.fern.monitor.HistoryExport
+import com.endroid.fern.monitor.AlertNotifier
+import com.endroid.fern.monitor.AlertRules
+import com.endroid.fern.monitor.TrendPoint
+import com.endroid.fern.monitor.TrendStore
+import com.endroid.fern.monitor.Trends
 
 import android.app.Application
 import android.widget.Toast
@@ -15,6 +20,7 @@ import com.endroid.fern.monitor.AdvancedMetrics
 import com.endroid.fern.monitor.AdvancedSnapshot
 import com.endroid.fern.monitor.ElevatedProfile
 import com.endroid.fern.monitor.ElevatedStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,6 +29,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class FernViewModel(app: Application) : AndroidViewModel(app) {
@@ -58,6 +66,10 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     val refreshMs: StateFlow<Int> = _refreshMs.asStateFlow()
     private val _keepScreenOn = MutableStateFlow(prefs.keepScreenOn)
     val keepScreenOn: StateFlow<Boolean> = _keepScreenOn.asStateFlow()
+    init {
+        com.endroid.fern.ui.TempUnit.fahrenheit = prefs.tempFahrenheit
+    }
+
     private val _haptics = MutableStateFlow(prefs.haptics)
     val haptics: StateFlow<Boolean> = _haptics.asStateFlow()
     private val _pauseInBackground = MutableStateFlow(prefs.pauseInBackground)
@@ -88,11 +100,23 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     val avgRam: StateFlow<Float> = _avgRam.asStateFlow()
     private val _alertMessage = MutableStateFlow<String?>(null)
     val alertMessage: StateFlow<String?> = _alertMessage.asStateFlow()
-    private var lastAlertAt = 0L
 
     private var loop: Job? = null
     private var elevatedLoop: Job? = null
     private var running = false
+
+    /** SystemMetrics keeps CPU/net delta baselines; never run two captures at once. */
+    private val captureLock = Mutex()
+
+    private suspend fun captureSafely(): SystemSnapshot? = try {
+        withContext(Dispatchers.IO) {
+            captureLock.withLock { SystemMetrics.capture(getApplication()) }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 
     /** Last accurate CPU from elevated shell (null if unavailable). */
     @Volatile private var elevatedCpu: Float? = null
@@ -198,7 +222,11 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshElevatedStatus() {
-        _elevatedStatus.value = advancedAccess.status(_advancedMode.value)
+        val advanced = _advancedMode.value
+        // Shizuku/package-manager IPC can block; keep it off the main thread.
+        viewModelScope.launch(Dispatchers.IO) {
+            _elevatedStatus.value = advancedAccess.status(advanced)
+        }
     }
 
     fun refreshElevatedMetrics() {
@@ -207,8 +235,15 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
             advancedAccess.ensureUserService()
             refreshElevatedStatus()
             advancedMetrics.invalidateShellCache()
-            val adv = withContext(Dispatchers.IO) {
-                advancedMetrics.collect(true, ElevatedProfile.Full, forceHeavy = true)
+            val adv = try {
+                withContext(Dispatchers.IO) {
+                    advancedMetrics.collect(true, ElevatedProfile.Full, forceHeavy = true)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast.makeText(getApplication(), "Elevated refresh failed", Toast.LENGTH_SHORT).show()
+                return@launch
             }
             _advancedSnapshot.value = adv
             adv.accurateCpuPercent?.let { elevatedCpu = it }
@@ -281,10 +316,10 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshNow() {
+        // A sample that fresh already answers the tap; an extra capture would only skew CPU/network deltas.
+        if (System.currentTimeMillis() - _lastUpdatedMs.value < 400L) return
         viewModelScope.launch {
-            val snap = withContext(Dispatchers.IO) {
-                SystemMetrics.capture(getApplication())
-            }
+            val snap = captureSafely() ?: return@launch
             applySnapshot(applyElevatedCpu(snap))
         }
     }
@@ -312,30 +347,50 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
         val hr = _historyRam.value
         if (hc.isNotEmpty()) _avgCpu.value = hc.average().toFloat()
         if (hr.isNotEmpty()) _avgRam.value = hr.average().toFloat()
+        recordTrend(snap)
         maybeAlert(snap)
     }
 
     private fun maybeAlert(snap: SystemSnapshot) {
+        val events = AlertRules.evaluateAll(
+            cpu = if (snap.cpuAvailable) snap.cpuPercent else -1f,
+            ram = snap.ramPercent,
+            tempC = snap.batteryTempC,
+            battery = snap.batteryPercent,
+            charging = snap.batteryCharging,
+            lowMemory = snap.lowMemory,
+            limits = AlertNotifier.limits(prefs),
+        )
+        if (events.isEmpty()) return
+        // File IO (alert log) must not run on the main thread.
+        viewModelScope.launch(Dispatchers.IO) {
+            for (ev in events) {
+                val outcome = AlertNotifier.fire(getApplication(), prefs, ev)
+                if (outcome == AlertNotifier.Outcome.SUPPRESSED) continue
+                withContext(Dispatchers.Main) {
+                    _alertMessage.value = ev.message
+                    // A posted notification already tells the user; toast only when it could not be shown.
+                    if (outcome == AlertNotifier.Outcome.LOGGED) {
+                        Toast.makeText(getApplication(), ev.message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Persists at most one point per minute so Trends survives app restarts. */
+    private fun recordTrend(snap: SystemSnapshot) {
         val now = System.currentTimeMillis()
-        if (now - lastAlertAt < 45_000L) return
-        val cpuLim = prefs.alertCpuPercent
-        val tempLim = prefs.alertTempC
-        val ramLim = prefs.alertRamPercent
-        val msg = when {
-            cpuLim > 0 && snap.cpuPercent >= cpuLim ->
-                "CPU ${"%.0f".format(snap.cpuPercent)}% ≥ alert $cpuLim%"
-            ramLim > 0 && snap.ramPercent >= ramLim ->
-                "RAM ${"%.0f".format(snap.ramPercent)}% ≥ alert $ramLim%"
-            tempLim > 0 && (snap.batteryTempC ?: -1f) >= tempLim ->
-                "Battery ${"%.1f".format(snap.batteryTempC)}°C ≥ alert ${tempLim}°C"
-            snap.lowMemory -> "System reports low memory"
-            else -> null
-        }
-        if (msg != null) {
-            lastAlertAt = now
-            _alertMessage.value = msg
-            Toast.makeText(getApplication(), msg, Toast.LENGTH_SHORT).show()
-        }
+        if (!Trends.shouldRecord(prefs.lastTrendAt, now)) return
+        val point = TrendPoint(
+            t = now,
+            cpu = if (snap.cpuAvailable) snap.cpuPercent else -1f,
+            ram = snap.ramPercent,
+            battery = snap.batteryPercent,
+            tempC = snap.batteryTempC ?: -99f,
+            charging = snap.batteryCharging,
+        )
+        viewModelScope.launch(Dispatchers.IO) { TrendStore.recordIfDue(getApplication(), prefs, point) }
     }
 
     fun clearAlert() { _alertMessage.value = null }
@@ -406,6 +461,8 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
             ram = _historyRam.value,
             battery = _historyBattery.value,
             intervalMs = interval,
+            startEpochMs = System.currentTimeMillis() -
+                maxOf(_historyCpu.value.size, _historyRam.value.size, _historyBattery.value.size).toLong() * interval,
         )
     }
 
@@ -413,15 +470,10 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
     private fun restartLoop() {
         loop?.cancel()
         loop = viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                SystemMetrics.capture(getApplication())
-            }
+            captureSafely() // prime delta baselines
             delay(150)
             while (isActive && running) {
-                val snap = withContext(Dispatchers.IO) {
-                    SystemMetrics.capture(getApplication())
-                }
-                applySnapshot(applyElevatedCpu(snap))
+                captureSafely()?.let { applySnapshot(applyElevatedCpu(it)) }
                 val wait = _refreshMs.value.toLong().coerceIn(500L, 10_000L)
                 delay(wait)
             }
@@ -437,17 +489,36 @@ class FernViewModel(app: Application) : AndroidViewModel(app) {
             while (isActive && running && _advancedMode.value) {
                 statusEvery++
                 if (statusEvery % 3 == 1) refreshElevatedStatus()
-                if (advancedAccess.isElevatedLive(true)) {
+                val live = withContext(Dispatchers.IO) {
+                    try {
+                        advancedAccess.isElevatedLive(true)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        false
+                    }
+                }
+                if (!live) {
+                    elevatedCpu = null // don't keep showing a stale shell CPU value
+                } else {
                     val profile = when (_elevatedProfile.value) {
                         0 -> ElevatedProfile.Lite
                         2 -> ElevatedProfile.Full
                         else -> ElevatedProfile.Balanced
                     }
-                    val adv = withContext(Dispatchers.IO) {
-                        advancedMetrics.collect(true, profile, forceHeavy = false)
+                    val adv = try {
+                        withContext(Dispatchers.IO) {
+                            advancedMetrics.collect(true, profile, forceHeavy = false)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
                     }
-                    _advancedSnapshot.value = adv
-                    adv.accurateCpuPercent?.let { elevatedCpu = it }
+                    if (adv != null) {
+                        _advancedSnapshot.value = adv
+                        adv.accurateCpuPercent?.let { elevatedCpu = it }
+                    }
                 }
                 val sec = prefs.elevatedIntervalSec.coerceIn(3, 20)
                 delay(sec * 1000L)

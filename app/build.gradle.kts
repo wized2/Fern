@@ -12,9 +12,9 @@ android {
         applicationId = "com.endroid.fern"
         minSdk = 26
         targetSdk = 35
-        versionCode = 75
-        versionName = "1.11.3"
-        resourceConfigurations += listOf("en", "es", "de")
+        versionCode = 86
+        versionName = "1.17.3"
+        resourceConfigurations += listOf("en", "es", "de", "fr", "pt-rBR")
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
@@ -22,6 +22,12 @@ android {
     }
 
 
+
+    // F-Droid / reproducible builds: no signed dependency blob in the APK signing block.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 
     flavorDimensions += "channel"
     productFlavors {
@@ -65,6 +71,10 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            // No git revision stamped into the APK, so a build from the tag is byte-identical.
+            vcsInfo {
+                include = false
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

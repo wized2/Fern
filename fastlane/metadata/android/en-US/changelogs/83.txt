@@ -1,0 +1,1 @@
+Sleek scrubbable live trends on Home, a smarter Trends screen, a fixed compact Home and a safer CSV export.

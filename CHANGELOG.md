@@ -1,3 +1,178 @@
+# Changelog
+
+All notable changes to Fern are listed here. Versions follow the Android `versionName`.
+
+## 1.17.3
+
+**Fixed**
+* Power draw was shown about 1000 times too high
+* Battery time left is smoothed, so one busy moment no longer swings it
+* RAM is shown in decimal GB, matching the size on the box and other apps
+
+**Changed**
+* Home opens with one greeting card; battery time and power moved into the Battery card
+* Details shows the system partition next to data storage
+
+## 1.17.2
+
+**Changed**
+* CPU now reads real per-core idle time where the phone allows it, which gives true load without Shizuku or root
+* When it can't, the gauge is labelled "Clock speed" (share of max clock) and no longer turns red, since clock speed is not load
+
+## 1.17.1
+
+**Changed**
+* Release builds are now reproducible: the APK no longer carries a signed dependency list or a git revision stamp, so F-Droid can publish the same signed APK as GitHub
+* Added F-Droid store metadata
+
+## 1.17.0
+
+**New**
+* **Live trends, redesigned**: Home now has one sleek chart card with a CPU / RAM / Net / Battery switcher, a big live value, a rising / falling / steady chip and a low / average / peak strip. Touch and drag on the chart to read any moment
+* **Trends screen**: scrub the chart to read any time, see when the low and high happened, compare against the previous period ("↑ 4% vs before"), see which hour of the day a metric usually peaks (or battery bottoms out), and charging speed in %/hour for each session
+* **Settings**: "Live trends on Home" and "Session stats on Home" switches
+* Clearing saved history or the alert log now asks first
+
+**Fixed**
+* **Compact home** did nothing; it now tightens spacing and shortens the trends chart
+* Exporting a long history could fail in the share sheet; it is now shared as a CSV file
+* The range and metric chips on Trends no longer run off the edge on narrow screens
+
+**Faster**
+* The status-bar / navigation-bar setup ran after every sample; it now runs only when the theme changes
+* Removed a duplicate Shizuku status check on start and published launcher shortcuts once per launch instead of on every foreground
+
+**Tests**
+* Unit tests for the chart math (axis, scrubbing, trend direction, labels) and the new history analytics
+
+## 1.16.0
+
+**New**
+* **A friendlier Home**: Fern greets you by the time of day and a softly breathing badge shows how your phone is doing at a glance
+* **Insights**: plain-language notes instead of raw numbers, such as "Storage is almost full", "Running warm" or "Memory is under pressure", with what to do about it. Temperatures follow your °C / °F setting
+* **Charging reminder**: pick 80%, 90% or 95% in Settings and Fern nudges you to unplug (at most once every 30 minutes) to be gentle on the battery
+* **Charge cycles** in Details → Power, and a heads-up when the battery has done 800+ cycles (Android 14+ phones that report it)
+
+**Polish**
+* The low-memory banner is now one of the Insights, so Home is calmer
+* Warmer wording while Fern takes its first reading
+
+**Tests**
+* Unit tests for the insight rules, the charging reminder and its cooldown
+
+## 1.15.1
+
+**New**
+* Details: per-core CPU clock now shows as bars (relative to the max clock) instead of one line of text
+
+**Faster**
+* Governor, display info and external storage are cached for a few seconds instead of re-read every sample
+* Shizuku / package status checks run off the main thread (no UI stall if Shizuku hangs)
+
+**Fixed**
+* Tapping refresh right after a sample no longer skews CPU/network readings, and short windows no longer show a false 0 KB/s dip
+
+## 1.15.0
+
+**New**
+* **Charging sessions** in Trends: start and end %, duration and average temperature of your recent charges
+* **Export history as CSV** from Trends
+* **Alert limit line**: Trends draws your alert threshold as a dashed line on the chart
+* Home and Battery/RAM widgets now refresh every ~15 minutes from the background sampler, not every 30+
+
+**Fixed**
+* Alerts no longer repeat every tick when two kinds (for example CPU and low memory) alternate: each kind has its own 10-minute cooldown, and several alerts can fire together
+* Background history survives a reboot
+* Trends no longer shows a stale "Now" value after recording stopped, and background-only history draws connected lines
+* Possible crash in the Sensors list on devices that report duplicate sensors
+* Active Apps: stale loads can no longer overwrite a newer window selection; polling stops while the app is in the background
+* Session CSV export timestamps now end at "now" instead of the future
+
+**Faster**
+* No file IO on the main thread for alerts or the background sampler
+* App icons in Active Apps load off the main thread (no scroll jank)
+* Gauges no longer recompose every animation frame
+* Trends only refreshes while visible and caches its calculations
+
+## 1.14.0
+
+**New**
+* **Trends** (More → Trends): battery, RAM, CPU and battery-temperature history for the last 1 h, 6 h, 24 h or 7 days, with min / average / max. History is saved on the device and survives closing the app
+* **Background history**: Fern records battery, RAM and temperature about every 15 minutes while closed (Settings → Alerts, can be turned off), so the charts cover the whole day
+* **Battery drain and time left**: drain per hour and an estimated time left on the Trends screen, and a "Battery lasts about…" strip on Home
+* **Real alert notifications**: CPU, RAM, battery temperature, low memory and the new "battery low" limit now post a notification (asks for permission on Android 13+), also from the background sampler
+* **Alert log**: every alert is kept with its time so you can see what happened while you were away
+
+**Changed**
+* The same kind of alert repeats at most every 10 minutes (was a 45 s toast)
+
+**Tests**
+* Unit tests for history encoding, windows, stats, drain, alert rules and the alert log
+
+## 1.13.0
+
+**New**
+* Temperature unit setting: show battery and thermal temperatures in °C or °F (Settings → Temperature in °F). Alert thresholds and exports stay in °C
+* French and Brazilian Portuguese translations of the app's string resources
+
+**Tests**
+* Unit tests for the temperature formatter and for CSV export edge cases (no samples, series of different lengths)
+
+## 1.12.1
+
+**Fixes**
+* CSV and Markdown exports no longer change with the phone language (a decimal comma used to split CSV columns on German/Spanish devices)
+* Device names containing `|` or line breaks no longer break the Markdown snapshot table
+
+**Tests & docs**
+* More MetricsParse unit tests (meminfo, loadavg, package names)
+* Privacy and permissions table in the README; clearer screenshot captions on the website
+
+**Website & docs**
+* Custom 404 page, security headers and asset caching (`vercel.json`)
+* New `docs/TROUBLESHOOTING.md`
+
+**Accessibility**
+* Gauges, peak chips and spec rows are announced as one item by TalkBack (e.g. "CPU 42 percent, 8 cores") instead of separate fragments
+* Decorative icons no longer read out "Decorative"
+
+**UI**
+* Tabs and sub-screens slide in the direction of travel; Home, Details and More cards fade and lift in one after another
+* Live chip has a pulsing dot, the refresh icon spins on tap, and the first load shows placeholder cards instead of plain text
+* CPU/RAM gauges count up with the arc and turn amber at 75% and red at 90%; storage and battery bars warn the same way (battery stays neutral while charging)
+* Active apps rows animate when the list changes; the selected nav icon bounces slightly; the low-memory banner fades in
+* Dark mode no longer flashes white at launch, and the Android 12+ splash screen uses the app background
+
+## 1.12.0
+
+**Security**
+* Force-stop and clear-cache now validate the package name against a strict Android package-name pattern before it reaches the Shizuku/root shell. Previously a name containing `;`, `|`, `$()` or a newline could have injected commands.
+
+**Performance and battery**
+* Preferences are written with `apply()` instead of a synchronous `commit()` on the UI thread
+* UI state is collected with `collectAsStateWithLifecycle`, so nothing recomposes while the app is in the background
+* One sysfs pass per refresh for CPU frequencies (was three); static device info (kernel, security patch, CPU topology, max MHz, sensor count) is read once
+* `/proc/stat` and `/proc/loadavg` are skipped for 60 s after repeated failures, and the `cat` subprocess fallback (blocked by the same SELinux policy) is removed
+* Overlay pill reads only battery temperature and RAM instead of a full capture on the main thread, pauses while the screen is off, and repositions on rotation
+
+**UI**
+* Status and navigation bar icons follow the selected theme (dark-on-dark in dark mode before)
+
+**Build and release**
+* Pull requests build the stable flavor only; beta and signed builds run on `main` and tags
+* On the official repository a release fails if the signing secrets are missing, and the APK signature is verified (not the debug key) before publishing. Forks without secrets still build debug-signed APKs
+* Gradle build cache directory is no longer tracked; R8 mapping files are kept as a CI artifact
+
+## 1.11.3
+- Active apps: clearer empty state with Advanced mode guidance
+- Settings: TalkBack labels on key switches
+- Details: copy snapshot to clipboard
+- Tests: more MetricsParse / HistoryExport edge cases
+- Docs: first contribution in 15 minutes
+- Details: share plain text, **Markdown snapshot**, and **session history CSV**
+- Richer bottom navigation content descriptions (accessibility)
+- HistoryExport helpers + unit tests for CSV/Markdown
+
 ## 1.11.0
 
 * **Advanced mode performance**: phased shell work (Lite/Balanced/Full), 3–15s interval, probe cache, mutex — stops lag from stacking dumpsys
@@ -11,22 +186,6 @@
 
 * Fix CI: AppSort enum must not carry @Composable; ActiveApps is @Composable again
 * Primary website: https://get-fern.vercel.app
-
-# Changelog
-
-## Unreleased
-- Active apps: clearer empty state with Advanced mode guidance
-- Settings: TalkBack labels on key switches
-- Details: copy snapshot to clipboard
-- Tests: more MetricsParse / HistoryExport edge cases
-- Docs: first contribution in 15 minutes
-
-
-## Unreleased
-- Details: share plain text, **Markdown snapshot**, and **session history CSV**
-- Richer bottom navigation content descriptions (accessibility)
-- HistoryExport helpers + unit tests for CSV/Markdown
-
 
 ## 1.10.0
 
@@ -128,9 +287,6 @@
 - UI: refined top bar + status bar contrast, roomier metric spacing
 - Theme: OLED-friendlier dark surfaces, consistent corner radii
 
-# Changelog
-
-All notable changes to Fern are listed here.
 
 ## 1.5.22 — 2026-09-17
 
