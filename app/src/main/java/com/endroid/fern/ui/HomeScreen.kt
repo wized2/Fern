@@ -82,6 +82,13 @@ internal fun HomeContent(
     val homePrefs = remember { com.endroid.fern.data.Prefs(appCtx) }
     val showTrends = remember { homePrefs.showTrends }
     val showStats = remember { homePrefs.showSessionStats }
+    // Which card's detail sheet is open, and a counter that restarts the network reader after the location prompt.
+    var detail by remember { mutableStateOf<DetailKind?>(null) }
+    var permissionVersion by remember { mutableIntStateOf(0) }
+    val locationPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { permissionVersion++ }
+    Box(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -153,13 +160,15 @@ internal fun HomeContent(
                 s.cpuPercent,
                 cpuSub,
                 Modifier.weight(1f),
-                alert = s.cpuAvailable
+                alert = s.cpuAvailable,
+                onClick = { detail = DetailKind.Cpu }
             )
             Gauge(
                 "RAM",
                 s.ramPercent,
                 "${formatMb(s.ramUsedMb)} / ${formatMb(s.ramTotalMb)}",
-                Modifier.weight(1f)
+                Modifier.weight(1f),
+                onClick = { detail = DetailKind.Ram }
             )
         }
         }
@@ -197,7 +206,8 @@ internal fun HomeContent(
             tempC = s.batteryTempC,
             thermalLabel = s.thermalLabel,
             advancedTempC = advancedSnapshot.maxTempC,
-            advancedEnabled = advancedMode && elevatedStatus.backend != ElevatedBackend.None
+            advancedEnabled = advancedMode && elevatedStatus.backend != ElevatedBackend.None,
+            onClick = { detail = DetailKind.Thermal }
         )
         }
         Reveal(4) {
@@ -206,7 +216,8 @@ internal fun HomeContent(
             "Storage",
             s.storagePercent,
             String.format("%.1f / %.1f GB", s.storageUsedGb, s.storageTotalGb),
-            warn = 1
+            warn = 1,
+            onClick = { detail = DetailKind.Storage }
         )
         }
         Reveal(5) {
@@ -230,9 +241,37 @@ internal fun HomeContent(
                 }
                 s.batteryTempC?.let { append(" · "); append(TempUnit.fmt(it)) }
             },
-            warn = if (s.batteryCharging) 0 else 2
+            warn = if (s.batteryCharging) 0 else 2,
+            onClick = { detail = DetailKind.Battery }
         )
         }
+        Reveal(6) {
+        NetworkCard(s) { detail = DetailKind.Network }
+        }
+    }
+    val snap = s
+    val open = detail
+    if (snap != null && open != null) {
+        MetricDetailSheet(
+            kind = open,
+            s = snap,
+            history = when (open) {
+                DetailKind.Cpu -> cpuH
+                DetailKind.Ram -> ramH
+                DetailKind.Storage -> storageH
+                DetailKind.Battery -> batH
+                DetailKind.Network -> netH
+                DetailKind.Thermal -> emptyList()
+            },
+            advanced = advancedSnapshot,
+            advancedEnabled = advancedMode && elevatedStatus.backend != ElevatedBackend.None,
+            permissionVersion = permissionVersion,
+            onRequestLocation = {
+                locationPermission.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            },
+            onDismiss = { detail = null }
+        )
+    }
     }
 }
 

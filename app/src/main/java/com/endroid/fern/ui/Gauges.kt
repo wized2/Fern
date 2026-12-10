@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeviceThermostat
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Card
@@ -90,7 +92,8 @@ internal fun Gauge(
     percent: Float,
     subtitle: String,
     modifier: Modifier = Modifier,
-    alert: Boolean = true
+    alert: Boolean = true,
+    onClick: (() -> Unit)? = null
 ) {
     val a by animateFloatAsState(
         percent.coerceIn(0f, 100f) / 100f,
@@ -106,12 +109,8 @@ internal fun Gauge(
         else -> cs.primary
     }
     val arc by animateColorAsState(arcTarget, animationSpec = tween(500), label = "gaugeColor")
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    TapCard(
+        onClick = onClick,
         modifier = modifier.semantics(mergeDescendants = true) {
             contentDescription = "$title ${percent.coerceIn(0f, 100f).toInt()} percent, $subtitle"
         }
@@ -180,7 +179,8 @@ internal fun ThermalBar(
     tempC: Float?,
     thermalLabel: String,
     advancedTempC: Float? = null,
-    advancedEnabled: Boolean = false
+    advancedEnabled: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
     // Prefer hottest thermal zone when Advanced mode is elevated
     val effectiveTemp = when {
@@ -225,12 +225,8 @@ internal fun ThermalBar(
         }
         if (sys != null) append(" · System $sys")
     }
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    TapCard(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentDescription = "Thermal $detail" }
@@ -262,6 +258,7 @@ internal fun ThermalBar(
                     color = barColor,
                     fontWeight = FontWeight.SemiBold
                 )
+                if (onClick != null) DetailChevron()
             }
             LinearProgressIndicator(
                 progress = { a },
@@ -283,7 +280,14 @@ internal fun ThermalBar(
 }
 
 @Composable
-internal fun Bar(icon: ImageVector, title: String, percent: Float, detail: String, warn: Int = 0) {
+internal fun Bar(
+    icon: ImageVector,
+    title: String,
+    percent: Float,
+    detail: String,
+    warn: Int = 0,
+    onClick: (() -> Unit)? = null
+) {
     // warn: 0 = neutral, 1 = high values are bad (storage), 2 = low values are bad (battery)
     val cs = MaterialTheme.colorScheme
     val amber = Color(0xFFE6A817)
@@ -298,12 +302,8 @@ internal fun Bar(icon: ImageVector, title: String, percent: Float, detail: Strin
         animationSpec = tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing),
         label = "b"
     )
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    TapCard(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentDescription = "$title $detail" }
@@ -315,7 +315,8 @@ internal fun Bar(icon: ImageVector, title: String, percent: Float, detail: Strin
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.size(8.dp))
-                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                if (onClick != null) DetailChevron()
             }
             LinearProgressIndicator(
                 progress = { a },
@@ -334,4 +335,44 @@ internal fun Bar(icon: ImageVector, title: String, percent: Float, detail: Strin
             )
         }
     }
+}
+
+/** A Home card that opens its detail sheet when [onClick] is set, and is a plain card otherwise. */
+@Composable
+internal fun TapCard(
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    val elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    if (onClick == null) {
+        Card(
+            colors = colors,
+            shape = MaterialTheme.shapes.extraLarge,
+            elevation = elevation,
+            modifier = modifier,
+            content = content
+        )
+    } else {
+        Card(
+            onClick = onClick,
+            colors = colors,
+            shape = MaterialTheme.shapes.extraLarge,
+            elevation = elevation,
+            modifier = modifier,
+            content = content
+        )
+    }
+}
+
+/** Small "opens details" hint at the end of a card's title row. */
+@Composable
+internal fun DetailChevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(20.dp)
+    )
 }
