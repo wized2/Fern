@@ -79,7 +79,9 @@ data class SystemSnapshot(
     /** Charge cycles the battery has been through (Android 14+ on supported devices); null when not reported. */
     val batteryCycleCount: Int? = null,
     /** Space used on the system partition, shown next to the data partition so the totals add up. */
-    val systemUsedGb: Float? = null
+    val systemUsedGb: Float? = null,
+    /** Wi-Fi name or mobile carrier of the active connection; null when offline or Android hides it. */
+    val networkName: String? = null
 )
 
 /** Re-reads a slow-changing value at most once per [ttlMs]. */
@@ -217,6 +219,7 @@ object SystemMetrics {
             batteryPowerMw = battery.powerMw,
             batteryCycleCount = battery.cycleCount,
             systemUsedGb = readSystemUsedGb(),
+            networkName = MetricDetailsReader.networkName(context),
             batteryTimeEstimateMin = MetricsParse.batteryTimeEstimateMinutes(
                 battery.chargeUah?.toLong(), battery.pct, smoothDrawUa(battery.currentUa), battery.charging
             )

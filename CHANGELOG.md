@@ -2,6 +2,13 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## Unreleased
+
+**Added**
+* Tap CPU, RAM, thermal, storage or battery on Home to open a detail sheet with technical information and a session low, average and high
+* Tap the big number in Live trends to open the matching details; the Net tab opens network details with signal, link speed, band, Wi-Fi standard, IP address, SIM, roaming and more
+* No new cards on Home, and no location permission: Fern does not show the Wi-Fi name
+
 ## 1.17.3
 
 **Fixed**
