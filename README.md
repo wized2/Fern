@@ -53,7 +53,7 @@ Most system monitors are full of ads or need root for the basics. Fern is a clea
 
 **Always at hand**
 - **Overlay** (optional): a compact temperature and RAM readout over other apps, with a quick settings tile
-- **Details on tap:** tap CPU, RAM, thermal, storage, battery or the Network card for technical details, live (Wi-Fi name or carrier, signal, link speed, charger, cycles, swap and more)
+- **Details on tap:** tap CPU, RAM, thermal, storage or battery on Home, or the big number in Live trends, for live technical details (clock per core, swap, charger, cycles; on the Net tab signal, link speed, band, IP and carrier)
 - **Home-screen widgets:** battery and RAM
 - **Sensors, tests and about:** tucked under *More* so Home stays clean
 
