@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +67,8 @@ internal fun HomeTrendsCard(
     netLabel: String,
     refreshMs: Int,
     cpuEstimated: Boolean,
+    netName: String? = null,
+    onOpenDetails: (HomeMetric) -> Unit = {},
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
@@ -115,7 +118,7 @@ internal fun HomeTrendsCard(
         idx != null -> ChartMath.ageLabel(ageSec)
         selected == HomeMetric.Cpu -> if (cpuEstimated) "Clock speed, not load (enable Shizuku for load)" else "Processor load"
         selected == HomeMetric.Ram -> "Memory in use"
-        selected == HomeMetric.Net -> netLabel
+        selected == HomeMetric.Net -> if (netName != null) "$netLabel · $netName" else netLabel
         else -> "Charge level"
     }
 
@@ -157,7 +160,13 @@ internal fun HomeTrendsCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onOpenDetails(selected) }
+                        .semantics { contentDescription = "${selected.label} details" }
+                ) {
                     Text(
                         fmt(shown),
                         style = MaterialTheme.typography.displaySmall,
@@ -173,6 +182,7 @@ internal fun HomeTrendsCard(
                     )
                 }
                 if (idx == null && n >= 6) DirectionChip(direction)
+                DetailChevron()
             }
 
             TrendChart(

@@ -82,12 +82,8 @@ internal fun HomeContent(
     val homePrefs = remember { com.endroid.fern.data.Prefs(appCtx) }
     val showTrends = remember { homePrefs.showTrends }
     val showStats = remember { homePrefs.showSessionStats }
-    // Which card's detail sheet is open, and a counter that restarts the network reader after the location prompt.
+    // Which card's detail sheet is open.
     var detail by remember { mutableStateOf<DetailKind?>(null) }
-    var permissionVersion by remember { mutableIntStateOf(0) }
-    val locationPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { permissionVersion++ }
     Box(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
@@ -182,6 +178,15 @@ internal fun HomeContent(
                     netLabel = s.networkLabel,
                     refreshMs = refreshMs,
                     cpuEstimated = !s.cpuAvailable,
+                    netName = s.networkName,
+                    onOpenDetails = { m ->
+                        detail = when (m) {
+                            HomeMetric.Cpu -> DetailKind.Cpu
+                            HomeMetric.Ram -> DetailKind.Ram
+                            HomeMetric.Net -> DetailKind.Network
+                            HomeMetric.Battery -> DetailKind.Battery
+                        }
+                    },
                     compact = compact
                 )
             }
@@ -245,9 +250,6 @@ internal fun HomeContent(
             onClick = { detail = DetailKind.Battery }
         )
         }
-        Reveal(6) {
-        NetworkCard(s) { detail = DetailKind.Network }
-        }
     }
     val snap = s
     val open = detail
@@ -265,10 +267,6 @@ internal fun HomeContent(
             },
             advanced = advancedSnapshot,
             advancedEnabled = advancedMode && elevatedStatus.backend != ElevatedBackend.None,
-            permissionVersion = permissionVersion,
-            onRequestLocation = {
-                locationPermission.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
-            },
             onDismiss = { detail = null }
         )
     }

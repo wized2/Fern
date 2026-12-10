@@ -40,17 +40,6 @@ class DetailMathTest {
         assertNull(DetailMath.fsTypeFor("", "/data"))
     }
 
-    @Test fun ssidIsCleanedOrHidden() {
-        assertEquals("HomeNet", DetailMath.cleanSsid("\"HomeNet\""))
-        assertEquals("Cafe Wi-Fi", DetailMath.cleanSsid("  Cafe Wi-Fi "))
-        assertNull(DetailMath.cleanSsid("<unknown ssid>"))
-        assertNull(DetailMath.cleanSsid("<UNKNOWN SSID>"))
-        assertNull(DetailMath.cleanSsid("0x"))
-        assertNull(DetailMath.cleanSsid(""))
-        assertNull(DetailMath.cleanSsid("   "))
-        assertNull(DetailMath.cleanSsid(null))
-    }
-
     @Test fun wifiBandFromFrequency() {
         assertEquals("2.4 GHz", DetailMath.wifiBand(2437))
         assertEquals("5 GHz", DetailMath.wifiBand(5180))

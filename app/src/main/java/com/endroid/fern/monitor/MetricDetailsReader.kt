@@ -57,11 +57,6 @@ data class NetworkDetails(
     val downKbps: Int? = null,
     val upKbps: Int? = null,
     // Wi-Fi
-    val ssid: String? = null,
-    /** On Wi-Fi but the name is hidden because location permission has not been granted. */
-    val ssidNeedsPermission: Boolean = false,
-    /** Permission granted but Android still hides the name, usually because Location is switched off. */
-    val ssidNeedsLocationOn: Boolean = false,
     val rssiDbm: Int? = null,
     val linkMbps: Int? = null,
     val frequencyMhz: Int? = null,
@@ -74,8 +69,8 @@ data class NetworkDetails(
     val countryIso: String? = null,
     val mccMnc: String? = null
 ) {
-    /** The name worth showing on Home: Wi-Fi name or mobile carrier. */
-    val displayName: String? get() = ssid ?: carrier ?: simName
+    /** The name worth showing: the mobile carrier. Android hides the Wi-Fi name without location access, so Fern does not ask for it. */
+    val displayName: String? get() = carrier ?: simName
 }
 
 object MetricDetailsReader {
@@ -125,10 +120,6 @@ object MetricDetailsReader {
         )
     }
 
-    fun hasLocationPermission(context: Context): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-
     fun network(context: Context): NetworkDetails {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return NetworkDetails("Unknown")
@@ -167,13 +158,8 @@ object MetricDetailsReader {
         return try {
             val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             val info = wm?.connectionInfo ?: return base
-            val ssid = DetailMath.cleanSsid(info.ssid)
-            val allowed = hasLocationPermission(context)
             val freq = info.frequency.takeIf { it > 0 }
             base.copy(
-                ssid = ssid,
-                ssidNeedsPermission = ssid == null && !allowed,
-                ssidNeedsLocationOn = ssid == null && allowed,
                 rssiDbm = info.rssi.takeIf { it in -126..-1 },
                 linkMbps = info.linkSpeed.takeIf { it > 0 },
                 frequencyMhz = freq,
@@ -212,7 +198,7 @@ object MetricDetailsReader {
     @Volatile private var nameAt = Long.MIN_VALUE
     @Volatile private var nameCache: String? = null
 
-    /** Wi-Fi name or carrier for the Home card. Cached for a few seconds so the 1.5 s sampler stays cheap. */
+    /** Mobile carrier name for the Network details. Cached for a few seconds so the 1.5 s sampler stays cheap. */
     fun networkName(context: Context): String? {
         val now = SystemClock.elapsedRealtime()
         if (nameAt != Long.MIN_VALUE && now - nameAt < 4_000L) return nameCache

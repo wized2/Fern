@@ -27,16 +27,6 @@ object DetailMath {
         return null
     }
 
-    /**
-     * Wi-Fi name as shown to people: quotes removed, and null when Android is hiding it
-     * (no location permission, location switched off) or reports nothing useful.
-     */
-    fun cleanSsid(raw: String?): String? {
-        val s = raw?.trim()?.removeSurrounding("\"") ?: return null
-        if (s.isBlank() || s.equals("<unknown ssid>", ignoreCase = true) || s == "0x") return null
-        return s
-    }
-
     fun wifiBand(freqMhz: Int?): String? = when (freqMhz) {
         null -> null
         in 2400..2500 -> "2.4 GHz"

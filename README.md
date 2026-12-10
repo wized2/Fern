@@ -108,7 +108,6 @@ Every permission in `app/src/main/AndroidManifest.xml`, in plain words:
 |---|---|---|
 | `ACCESS_NETWORK_STATE` | Shows the network type (Wi-Fi, mobile, Ethernet) on the dashboard | No |
 | `ACCESS_WIFI_STATE` | Wi-Fi signal, speed and band on the Network details | No |
-| `ACCESS_FINE_LOCATION` | Only to read the Wi-Fi name, because Android hides it from apps without location access. Asked when you tap *Show Wi-Fi name*, never at startup, and never used for your position | Yes, skip it and everything else still works |
 | `VIBRATE` | A short buzz when you refresh by hand, and the vibration test | Yes, turn off *Haptic feedback* in Settings |
 | `SYSTEM_ALERT_WINDOW` | Draws the floating overlay over other apps | Yes, only if you turn on the overlay |
 | `FOREGROUND_SERVICE` | Keeps the overlay running while it is on screen | Yes, only while the overlay runs |

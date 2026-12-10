@@ -65,8 +65,6 @@ internal fun MetricDetailSheet(
     history: List<Float>,
     advanced: AdvancedSnapshot,
     advancedEnabled: Boolean,
-    permissionVersion: Int,
-    onRequestLocation: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -85,7 +83,7 @@ internal fun MetricDetailSheet(
                 DetailKind.Thermal -> ThermalDetails(s, advanced, advancedEnabled)
                 DetailKind.Storage -> StorageDetails(s, history)
                 DetailKind.Battery -> BatteryDetails(s, history)
-                DetailKind.Network -> NetworkDetailsContent(s, history, permissionVersion, onRequestLocation)
+                DetailKind.Network -> NetworkDetailsContent(s, history)
             }
         }
     }
@@ -302,12 +300,10 @@ private fun BatteryDetails(s: SystemSnapshot, history: List<Float>) {
 @Composable
 private fun NetworkDetailsContent(
     s: SystemSnapshot,
-    history: List<Float>,
-    permissionVersion: Int,
-    onRequestLocation: () -> Unit
+    history: List<Float>
 ) {
     val ctx = LocalContext.current
-    val net by produceState<NetworkDetails?>(null, permissionVersion) {
+    val net by produceState<NetworkDetails?>(null) {
         while (true) {
             value = withContext(Dispatchers.IO) { MetricDetailsReader.network(ctx) }
             delay(2000)
@@ -321,29 +317,8 @@ private fun NetworkDetailsContent(
     )
     if (d == null) return
 
-    if (d.ssidNeedsPermission) {
-        Detail("Wi‑Fi name") {
-            Text(
-                "Android only shares the Wi‑Fi name with apps that have location access. " +
-                    "Fern uses it just to show the name here. It stays on your device and is never sent anywhere.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            FilledTonalButton(onClick = onRequestLocation) { Text("Show Wi‑Fi name") }
-        }
-    } else if (d.ssidNeedsLocationOn) {
-        Detail("Wi‑Fi name") {
-            Text(
-                "Android is hiding the name. Switch Location on in your system settings and it will appear here.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-
     Detail("Connection") {
         Line("Type", d.transport)
-        d.ssid?.let { Line("Wi‑Fi name", it) }
         d.carrier?.let { Line("Carrier", it) }
         d.simName?.let { Line("SIM", it) }
         if (d.transport != "Offline") {
