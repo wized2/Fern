@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.endroid.fern.monitor.DisplayMath
 import com.endroid.fern.monitor.SystemSnapshot
 
 @Composable
@@ -182,6 +183,24 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             SpecRow("Resolution", "${s.displayWidthPx} × ${s.displayHeightPx}")
             SpecRow("Density", "${s.displayDensityDpi} dpi · ${String.format("%.1f", s.displayDensityDpi / 160f)}×")
             SpecRow("Refresh", String.format("%.0f Hz", s.displayRefreshHz))
+            run {
+                val ctx = LocalContext.current
+                val dm = ctx.resources.displayMetrics
+                val display = (ctx.getSystemService(android.content.Context.DISPLAY_SERVICE) as? android.hardware.display.DisplayManager)
+                    ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+                DisplayMath.diagonalInches(s.displayWidthPx, s.displayHeightPx, dm.xdpi, dm.ydpi)?.let {
+                    SpecRow("Screen size", DisplayMath.sizeLabel(it))
+                }
+                DisplayMath.aspect(s.displayWidthPx, s.displayHeightPx)?.let { SpecRow("Aspect ratio", it) }
+                display?.supportedModes?.map { it.refreshRate }?.let { rates ->
+                    val label = DisplayMath.refreshRates(rates)
+                    if (label.isNotEmpty()) SpecRow("Supported refresh rates", label)
+                }
+                if (display != null) {
+                    SpecRow("HDR", if (display.isHdr) "Yes" else "No")
+                    SpecRow("Wide color gamut", if (display.isWideColorGamut) "Yes" else "No")
+                }
+            }
             SpecRow("Model", s.deviceModel)
             SpecRow("Network", s.networkLabel)
             SpecRow("Throughput", formatRate(s.networkKBps))

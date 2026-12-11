@@ -5,6 +5,10 @@ All notable changes to Fern are listed here. Versions follow the Android `versio
 ## Unreleased
 
 **Added**
+* Sensors: tap a sensor for a live chart of its x, y and z values and an info card (maker, model, resolution, range, power, wake-up)
+* Details has a Camera card for each camera (resolution, sensor size, pixel size, shutter and ISO ranges, flash, stabilization, video modes), read without any camera permission
+* Details has an Operating system card: Android version and codename, build, Treble, Mainline, dynamic partitions, seamless updates, verified boot, bootloader state, runtime, uptime and deep sleep
+* Display shows screen size, aspect ratio, supported refresh rates, HDR and wide color gamut
 * Tap CPU, RAM, thermal, storage or battery on Home to open a detail sheet with technical information and a session low, average and high
 * Tap the big number in Live trends to open the matching details; the Net tab opens network details with signal, link speed, band, Wi-Fi standard, IP address, SIM, roaming and more
 * *Copy summary* on every detail sheet puts the readings on the clipboard as plain text
