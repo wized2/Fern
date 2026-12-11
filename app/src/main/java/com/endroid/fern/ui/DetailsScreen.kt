@@ -203,6 +203,8 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             )
         }
 
+        CameraSection(index = 5)
+
         val context = LocalContext.current
         OutlinedButton(
             onClick = {
