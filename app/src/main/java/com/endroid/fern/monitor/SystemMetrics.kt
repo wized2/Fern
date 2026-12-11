@@ -80,8 +80,10 @@ data class SystemSnapshot(
     val batteryCycleCount: Int? = null,
     /** Space used on the system partition, shown next to the data partition so the totals add up. */
     val systemUsedGb: Float? = null,
-    /** Wi-Fi name or mobile carrier of the active connection; null when offline or Android hides it. */
-    val networkName: String? = null
+    /** Mobile carrier of the active connection; null on Wi-Fi, offline or when Android does not report it. */
+    val networkName: String? = null,
+    /** Where the CPU figure came from, for the CPU details ("Idle residency", "Clock speed"...). */
+    val cpuSource: String? = null
 )
 
 /** Re-reads a slow-changing value at most once per [ttlMs]. */
@@ -178,6 +180,7 @@ object SystemMetrics {
             batteryHealth = battery.health,
             cpuPercent = cpuPct,
             cpuAvailable = cpuOk,
+            cpuSource = cpuSourceLabel,
             loadAvg1 = load?.getOrNull(0),
             loadAvg5 = load?.getOrNull(1),
             loadAvg15 = load?.getOrNull(2),
@@ -314,6 +317,8 @@ object SystemMetrics {
         return pct to false
     }
 
+    @Volatile private var cpuSourceLabel: String? = null
+
     private fun readCpuPercentAccurate(
         cores: Int,
         load: FloatArray?,
@@ -330,6 +335,7 @@ object SystemMetrics {
                 if (pct != null) {
                     prevIdle = idle2
                     prevTotal = total2
+                    cpuSourceLabel = "System counters"
                     return pct to true
                 }
             }
@@ -347,15 +353,19 @@ object SystemMetrics {
                 val (idle3, total3) = second
                 prevIdle = idle3
                 prevTotal = total3
-                MetricsParse.cpuPercentFromDelta(idle2, total2, idle3, total3)?.let { return it to true }
+                MetricsParse.cpuPercentFromDelta(idle2, total2, idle3, total3)?.let {
+                    cpuSourceLabel = "System counters"
+                    return it to true
+                }
             }
         }
         // dumpsys cpuinfo (may need DUMP permission; still try)
-        readCpuFromDumpsys()?.let { return it to true }
+        readCpuFromDumpsys()?.let { cpuSourceLabel = "dumpsys"; return it to true }
         // Per-core idle residency from sysfs: real load where the kernel exposes it to apps
-        readCpuFromIdle()?.let { return it to true }
+        readCpuFromIdle()?.let { cpuSourceLabel = "Idle time per core"; return it to true }
         // Clock scaling as activity proxy when tick counters are blocked (CPU-Z style fallback)
-        readCpuFromFreq(freqs)?.let { return it to false }
+        readCpuFromFreq(freqs)?.let { cpuSourceLabel = "Clock speed (estimate)"; return it to false }
+        cpuSourceLabel = "Load average (estimate)"
         return cpuFromLoad(cores, load)
     }
 
