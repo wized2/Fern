@@ -183,27 +183,13 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             SpecRow("Density", "${s.displayDensityDpi} dpi · ${String.format("%.1f", s.displayDensityDpi / 160f)}×")
             SpecRow("Refresh", String.format("%.0f Hz", s.displayRefreshHz))
             SpecRow("Model", s.deviceModel)
-            SpecRow("Android", "${s.androidVersion} (API ${s.sdkInt})")
-            SpecRow("Security patch", s.securityPatch.ifBlank { "—" })
-            SpecRow("Kernel", s.kernelVersion)
             SpecRow("Network", s.networkLabel)
             SpecRow("Throughput", formatRate(s.networkKBps))
-            SpecRow("Locale", s.localeTag)
-            SpecRow("Time zone", s.timeZoneId)
             SpecRow("Sensors", "${s.sensorCount}")
-            SpecRow(
-                "Uptime",
-                run {
-                    val h = s.uptimeHours
-                    val hours = h.toInt()
-                    val mins = ((h - hours) * 60).toInt().coerceIn(0, 59)
-                    if (hours >= 24) String.format("%dd %dh", hours / 24, hours % 24)
-                    else String.format("%dh %02dm", hours, mins)
-                }
-            )
         }
 
         CameraSection(index = 5)
+        OsSection(s, index = 6)
 
         val context = LocalContext.current
         OutlinedButton(
