@@ -20,14 +20,14 @@ class CameraMathTest {
     }
 
     @Test fun focalEquivalent() {
-        // 1/2.7" sensor, about 5.37 x 4.04 mm, 3.7 mm lens is roughly a 27 mm equivalent
-        assertEquals(27f, CameraMath.focal35mm(3.7f, 5.37f, 4.04f)!!, 1.5f)
+        // 4.69 x 3.48 mm sensor (a 1/2.7" type) with a 3.64 mm lens is a 27 mm equivalent
+        assertEquals(27f, CameraMath.focal35mm(3.64f, 4.69f, 3.48f)!!, 0.5f)
         assertNull(CameraMath.focal35mm(0f, 5f, 4f))
         assertNull(CameraMath.focal35mm(3f, 0f, 0f))
     }
 
     @Test fun sensorFormat() {
-        assertEquals("1/2.7\"", CameraMath.sensorFormat(5.37f, 4.04f))
+        assertEquals("1/2.7\"", CameraMath.sensorFormat(4.69f, 3.48f))
         assertNull(CameraMath.sensorFormat(0f, 0f))
         assertNotNull(CameraMath.sensorFormat(13.2f, 8.8f))
     }
