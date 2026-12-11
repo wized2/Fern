@@ -4,6 +4,22 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.endroid.fern.monitor.SensorMath
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,9 +53,16 @@ internal fun SensorsContent() {
     val context = LocalContext.current
     val sensors = remember {
         val sm = context.getSystemService(android.content.Context.SENSOR_SERVICE) as? SensorManager
-        sm?.getSensorList(Sensor.TYPE_ALL)?.sortedBy { it.name.lowercase() } ?: emptyList()
+        sm?.getSensorList(Sensor.TYPE_ALL)?.sortedBy { sensorTypeLabel(it.type).lowercase() + it.name.lowercase() } ?: emptyList()
     }
-    var expanded by remember { mutableStateOf<String?>(null) }
+    var selected by remember { mutableStateOf<Int?>(null) }
+    val current = selected?.let { sensors.getOrNull(it) }
+    BackHandler(enabled = current != null) { selected = null }
+
+    if (current != null) {
+        SensorDetail(current)
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -48,7 +71,7 @@ internal fun SensorsContent() {
     ) {
         Text(
             if (sensors.isEmpty()) "No sensors reported"
-            else "${sensors.size} sensors",
+            else "${sensors.size} sensors. Tap one for a live chart.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 10.dp)
@@ -66,8 +89,6 @@ internal fun SensorsContent() {
             modifier = Modifier.fillMaxSize()
         ) {
             itemsIndexed(sensors, key = { i, it -> "$i|${it.name}|${it.type}|${it.vendor}" }) { i, sensor ->
-                val key = "$i|${sensor.name}|${sensor.type}|${sensor.vendor}"
-                val open = expanded == key
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -76,35 +97,23 @@ internal fun SensorsContent() {
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { expanded = if (open) null else key }
+                        .clickable { selected = i }
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                         Text(
-                            sensor.name,
+                            sensorTypeLabel(sensor.type),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            sensorTypeLabel(sensor.type) + " · " + (sensor.vendor.ifBlank { "unknown vendor" }),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (open) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Line("Type", sensorTypeLabel(sensor.type))
-                            Line("Vendor", sensor.vendor.ifBlank { "—" })
-                            Line("Max range", String.format("%.4g", sensor.maximumRange))
-                            Line("Resolution", String.format("%.4g", sensor.resolution))
-                            Line("Power", String.format("%.2f mA", sensor.power))
-                            if (sensor.stringType != null) {
-                                Line("String type", sensor.stringType)
-                            }
-                            SensorLiveBlock(sensor)
-                        }
+                        Text(
+                            sensor.name + " · " + (sensor.vendor.ifBlank { "unknown vendor" }),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -113,28 +122,127 @@ internal fun SensorsContent() {
     }
 }
 
+private val AxisColors = listOf(Color(0xFF8E9BE0), Color(0xFFE57373), Color(0xFF7CB342))
+private const val SampleCapacity = 150
+
+/** One sensor: a live chart of its values and an info card, like a hardware inspector. */
 @Composable
-internal fun SensorLiveBlock(sensor: Sensor) {
+internal fun SensorDetail(sensor: Sensor) {
     val context = LocalContext.current
-    var values by remember(sensor.name, sensor.type) { mutableStateOf("Listening…") }
-    DisposableEffect(sensor.name, sensor.type) {
+    var samples by remember(sensor) { mutableStateOf(emptyList<FloatArray>()) }
+    DisposableEffect(sensor) {
         val sm = context.getSystemService(android.content.Context.SENSOR_SERVICE) as? SensorManager
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent?) {
                 if (event == null) return
-                values = event.values.take(4).joinToString("  ") { String.format("%.3f", it) }
+                samples = SensorMath.push(samples, event.values.copyOf(), SampleCapacity)
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
         sm?.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { runCatching { sm?.unregisterListener(listener) } }
     }
-    Text(
-        "Live: $values",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 4.dp)
-    )
+    val unit = SensorMath.unit(sensor.type)
+    val last = samples.lastOrNull()
+    val count = SensorMath.plottedValues(sensor.type, last?.size ?: 0)
+    val names = SensorMath.axisNames(count)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            shape = MaterialTheme.shapes.extraLarge,
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    sensorTypeLabel(sensor.type),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (last == null) {
+                    Text(
+                        "Waiting for readings. Event-style sensors only report when something happens.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    names.forEachIndexed { i, n ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier
+                                    .size(12.dp)
+                                    .background(AxisColors[i % AxisColors.size], CircleShape)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "$n: ${SensorMath.signed(last[i])}" + if (unit.isNotEmpty()) " $unit" else "",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                    SensorChart(samples, count)
+                }
+            }
+        }
+        Detail("Info") {
+            Line("Manufacturer", sensor.vendor.ifBlank { "—" })
+            Line("Model", sensor.name)
+            Line("Type", sensorTypeLabel(sensor.type))
+            Line("Resolution", String.format("%.4g", sensor.resolution) + if (unit.isNotEmpty()) " $unit" else "")
+            Line("Maximum range", String.format("%.4g", sensor.maximumRange) + if (unit.isNotEmpty()) " $unit" else "")
+            Line("Power", String.format("%.3f mA", sensor.power))
+            if (sensor.minDelay > 0) Line("Fastest rate", String.format("%.0f Hz", 1_000_000f / sensor.minDelay))
+            Line("Reporting", SensorMath.reportingMode(sensor.reportingMode))
+            if (sensor.fifoMaxEventCount > 0) Line("Hardware buffer", "${sensor.fifoMaxEventCount} events")
+            Line("Wake-up sensor", if (sensor.isWakeUpSensor) "Yes" else "No")
+            sensor.stringType?.let { Line("String type", it) }
+        }
+    }
+}
+
+@Composable
+private fun SensorChart(samples: List<FloatArray>, count: Int) {
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val all = (0 until count).flatMap { SensorMath.axis(samples, it) }
+    val (lo, hi) = SensorMath.chartRange(all)
+    Row(modifier = Modifier.fillMaxWidth().height(150.dp)) {
+        Column(
+            modifier = Modifier.fillMaxHeight().padding(end = 6.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(String.format("%.3g", hi), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(String.format("%.3g", lo), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Canvas(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            for (g in 0..4) {
+                val y = size.height * g / 4f
+                drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+            }
+            val n = samples.size
+            if (n < 2) return@Canvas
+            for (a in 0 until count) {
+                val path = Path()
+                var started = false
+                samples.forEachIndexed { i, v ->
+                    val value = v.getOrNull(a) ?: return@forEachIndexed
+                    val x = size.width * i / (SampleCapacity - 1).toFloat() + size.width * (SampleCapacity - n) / (SampleCapacity - 1).toFloat()
+                    val y = size.height * (1f - (value - lo) / (hi - lo))
+                    if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
+                }
+                drawPath(path, AxisColors[a % AxisColors.size], style = Stroke(width = 3f))
+            }
+        }
+    }
 }
 
 internal fun sensorTypeLabel(type: Int): String = when (type) {
