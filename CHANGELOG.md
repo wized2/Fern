@@ -7,6 +7,8 @@ All notable changes to Fern are listed here. Versions follow the Android `versio
 **Added**
 * Tap CPU, RAM, thermal, storage or battery on Home to open a detail sheet with technical information and a session low, average and high
 * Tap the big number in Live trends to open the matching details; the Net tab opens network details with signal, link speed, band, Wi-Fi standard, IP address, SIM, roaming and more
+* *Copy summary* on every detail sheet puts the readings on the clipboard as plain text
+* The CPU details say where the load figure comes from (system counters, idle time per core or a clock-speed estimate)
 * No new cards on Home, and no location permission: Fern does not show the Wi-Fi name
 
 ## 1.17.3

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -31,6 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.endroid.fern.monitor.AdvancedSnapshot
@@ -85,6 +90,15 @@ internal fun MetricDetailSheet(
                 DetailKind.Battery -> BatteryDetails(s, history)
                 DetailKind.Network -> NetworkDetailsContent(s, history)
             }
+            val ctx = LocalContext.current
+            TextButton(
+                onClick = {
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    cm?.setPrimaryClip(ClipData.newPlainText("Fern", detailSummary(kind, s)))
+                    Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.align(Alignment.End)
+            ) { Text("Copy summary") }
         }
     }
 }
@@ -134,6 +148,7 @@ private fun CpuDetails(s: SystemSnapshot, history: List<Float>) {
         s.cpuMaxMhz?.let { Line("Max clock", formatMhz(it)) }
         s.cpuCurMhz?.let { Line("Average clock now", formatMhz(it)) }
         Line("Governor", s.cpuGovernor)
+        s.cpuSource?.let { Line("Load source", it) }
     }
     if (s.cpuCoreMhz.isNotEmpty()) {
         Detail("Clock per core") {
