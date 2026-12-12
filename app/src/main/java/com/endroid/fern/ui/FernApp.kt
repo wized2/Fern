@@ -31,10 +31,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -258,28 +258,28 @@ fun FernApp(
                 NavigationBarItem(
                     selected = tab == Tab.Home,
                     onClick = { selectTab(Tab.Home) },
-                    icon = { NavIcon(tab == Tab.Home, Icons.Default.Home) },
+                    icon = { NavIcon(tab == Tab.Home, Icons.Rounded.Home) },
                     label = { Text(stringResource(R.string.nav_home), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
                 NavigationBarItem(
                     selected = tab == Tab.Details,
                     onClick = { selectTab(Tab.Details) },
-                    icon = { NavIcon(tab == Tab.Details, Icons.Default.Memory) },
+                    icon = { NavIcon(tab == Tab.Details, Icons.Rounded.Memory) },
                     label = { Text(stringResource(R.string.nav_details), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
                 NavigationBarItem(
                     selected = tab == Tab.ActiveApps,
                     onClick = { selectTab(Tab.ActiveApps) },
-                    icon = { NavIcon(tab == Tab.ActiveApps, Icons.Default.Apps) },
+                    icon = { NavIcon(tab == Tab.ActiveApps, Icons.Rounded.Apps) },
                     label = { Text(stringResource(R.string.nav_active_apps), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
                 NavigationBarItem(
                     selected = tab == Tab.More,
                     onClick = { selectTab(Tab.More) },
-                    icon = { NavIcon(tab == Tab.More, Icons.Default.MoreHoriz) },
+                    icon = { NavIcon(tab == Tab.More, Icons.Rounded.MoreHoriz) },
                     label = { Text(stringResource(R.string.nav_more), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
