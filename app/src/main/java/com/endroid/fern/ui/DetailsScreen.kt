@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Memory
@@ -42,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.endroid.fern.monitor.DisplayMath
 import com.endroid.fern.monitor.SystemSnapshot
 
 @Composable
@@ -83,7 +89,10 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             PeakChip("Peak net", peakNetLabel, Modifier.weight(1f))
         }
 
-        DetailSection(icon = Icons.Default.Memory, title = "Processor", index = 1) {
+        DetailSection(
+            icon = Icons.Default.Memory, title = "Processor", index = 1,
+            summary = "${s.cpuCores} cores · ${s.cpuHardware}"
+        ) {
             SpecRow("Cores", "${s.cpuCores}")
             SpecRow("Chip", s.cpuHardware)
             SpecRow("Board", s.cpuBoard)
@@ -148,7 +157,10 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             }
         }
 
-        DetailSection(icon = Icons.Default.Folder, title = "Memory & storage", index = 2) {
+        DetailSection(
+            icon = Icons.Default.Folder, title = "Memory & storage", index = 2,
+            summary = "RAM ${formatMb(s.ramTotalMb)} · storage ${String.format("%.0f", s.storageTotalGb)} GB"
+        ) {
             SpecRow("RAM used", formatMb(s.ramUsedMb))
             SpecRow("RAM free", formatMb(s.freeRamMb))
             SpecRow("RAM total", formatMb(s.ramTotalMb))
@@ -162,7 +174,10 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             }
         }
 
-        DetailSection(icon = Icons.Default.BatteryFull, title = "Power", index = 3) {
+        DetailSection(
+            icon = Icons.Default.BatteryFull, title = "Power", index = 3, startOpen = false,
+            summary = "${s.batteryPercent}% · ${if (s.batteryCharging) "charging" else "discharging"}"
+        ) {
             SpecRow("Level", "${s.batteryPercent}%")
             SpecRow("Status", if (s.batteryCharging) "Charging" else "Discharging")
             SpecRow("Health", s.batteryHealth.ifBlank { "—" })
@@ -178,30 +193,40 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
             }
         }
 
-        DetailSection(icon = Icons.Default.PhoneAndroid, title = "Display & device", index = 4) {
+        DetailSection(
+            icon = Icons.Default.PhoneAndroid, title = "Display & device", index = 4, startOpen = false,
+            summary = "${s.displayWidthPx} × ${s.displayHeightPx} · ${String.format("%.0f", s.displayRefreshHz)} Hz"
+        ) {
             SpecRow("Resolution", "${s.displayWidthPx} × ${s.displayHeightPx}")
             SpecRow("Density", "${s.displayDensityDpi} dpi · ${String.format("%.1f", s.displayDensityDpi / 160f)}×")
             SpecRow("Refresh", String.format("%.0f Hz", s.displayRefreshHz))
+            run {
+                val ctx = LocalContext.current
+                val dm = ctx.resources.displayMetrics
+                val display = (ctx.getSystemService(android.content.Context.DISPLAY_SERVICE) as? android.hardware.display.DisplayManager)
+                    ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+                DisplayMath.diagonalInches(s.displayWidthPx, s.displayHeightPx, dm.xdpi, dm.ydpi)?.let {
+                    SpecRow("Screen size", DisplayMath.sizeLabel(it))
+                }
+                DisplayMath.aspect(s.displayWidthPx, s.displayHeightPx)?.let { SpecRow("Aspect ratio", it) }
+                display?.supportedModes?.map { it.refreshRate }?.let { rates ->
+                    val label = DisplayMath.refreshRates(rates)
+                    if (label.isNotEmpty()) SpecRow("Supported refresh rates", label)
+                }
+                if (display != null) {
+                    SpecRow("HDR", if (display.isHdr) "Yes" else "No")
+                    SpecRow("Wide color gamut", if (display.isWideColorGamut) "Yes" else "No")
+                }
+            }
             SpecRow("Model", s.deviceModel)
-            SpecRow("Android", "${s.androidVersion} (API ${s.sdkInt})")
-            SpecRow("Security patch", s.securityPatch.ifBlank { "—" })
-            SpecRow("Kernel", s.kernelVersion)
             SpecRow("Network", s.networkLabel)
             SpecRow("Throughput", formatRate(s.networkKBps))
-            SpecRow("Locale", s.localeTag)
-            SpecRow("Time zone", s.timeZoneId)
             SpecRow("Sensors", "${s.sensorCount}")
-            SpecRow(
-                "Uptime",
-                run {
-                    val h = s.uptimeHours
-                    val hours = h.toInt()
-                    val mins = ((h - hours) * 60).toInt().coerceIn(0, 59)
-                    if (hours >= 24) String.format("%dd %dh", hours / 24, hours % 24)
-                    else String.format("%dh %02dm", hours, mins)
-                }
-            )
         }
+
+        CameraSection(index = 5)
+        OsSection(s, index = 6)
+        FeaturesSection(index = 7)
 
         val context = LocalContext.current
         OutlinedButton(
@@ -303,13 +328,20 @@ internal fun PeakChip(label: String, value: String, modifier: Modifier = Modifie
     }
 }
 
+/**
+ * A card for one group of specs. Tap the header to fold it; the one-line [summary] shows while it is folded,
+ * so the Details tab stays short and every group is still one tap away.
+ */
 @Composable
 internal fun DetailSection(
     icon: ImageVector,
     title: String,
     index: Int = 0,
+    summary: String? = null,
+    startOpen: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    var open by rememberSaveable(title) { mutableStateOf(startOpen) }
     Reveal(index) {
     Card(
         colors = CardDefaults.cardColors(
@@ -320,10 +352,18 @@ internal fun DetailSection(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable { open = !open }
+                    .semantics { contentDescription = if (open) "Collapse $title" else "Expand $title" }
+                    .padding(vertical = 8.dp)
+            ) {
                 Icon(
                     icon,
                     contentDescription = null,
@@ -331,15 +371,34 @@ internal fun DetailSection(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (!open && !summary.isNullOrBlank()) {
+                        Text(
+                            summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Icon(
+                    if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(2.dp))
-            content()
+            if (open) {
+                content()
+                Spacer(modifier = Modifier.height(6.dp))
+            }
         }
     }
     }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -163,8 +164,10 @@ internal fun HomeTrendsCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .offset(x = (-6).dp)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { onOpenDetails(selected) }
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                         .semantics { contentDescription = "${selected.label} details" }
                 ) {
                     Text(

@@ -64,7 +64,9 @@ import androidx.compose.ui.unit.dp
 import com.endroid.fern.data.ThemeMode
 import com.endroid.fern.monitor.ElevatedBackend
 import com.endroid.fern.monitor.ElevatedStatus
+import androidx.compose.runtime.LaunchedEffect
 import com.endroid.fern.ui.theme.DefaultSeedColor
+import com.endroid.fern.ui.theme.HexColor
 import com.endroid.fern.ui.theme.PresetSeedColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -757,12 +759,21 @@ internal fun SeedColorPickerDialog(
         mutableStateOf(hsv[2].coerceIn(0.25f, 1f))
     }
     val preview = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, value)))
+    var hex by remember { mutableStateOf(HexColor.format(initial.toArgb())) }
+    // Set while the change came from typing a hex code, so the text is not rewritten under the cursor.
+    val typed = remember { booleanArrayOf(false) }
+    LaunchedEffect(hue, sat, value) {
+        if (typed[0]) typed[0] = false else hex = HexColor.format(preview.toArgb())
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Choose seed color") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -770,6 +781,31 @@ internal fun SeedColorPickerDialog(
                         .clip(MaterialTheme.shapes.medium)
                         .background(preview)
                         .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+                )
+                OutlinedTextField(
+                    value = hex,
+                    onValueChange = { t ->
+                        hex = t.take(9)
+                        HexColor.parse(hex)?.let { argb ->
+                            val hsv = FloatArray(3)
+                            android.graphics.Color.colorToHSV(argb, hsv)
+                            typed[0] = true
+                            hue = hsv[0]
+                            sat = hsv[1].coerceIn(0.15f, 1f)
+                            value = hsv[2].coerceIn(0.2f, 1f)
+                        }
+                    },
+                    label = { Text("Hex color") },
+                    placeholder = { Text("#1B7A3D") },
+                    singleLine = true,
+                    isError = hex.isNotBlank() && HexColor.parse(hex) == null,
+                    supportingText = {
+                        Text(
+                            if (hex.isNotBlank() && HexColor.parse(hex) == null) "Use 6 digits, like #1B7A3D"
+                            else "Very pale or very dark colors are adjusted to stay readable"
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Text("Presets", style = MaterialTheme.typography.labelLarge)
                 LazyVerticalGrid(
