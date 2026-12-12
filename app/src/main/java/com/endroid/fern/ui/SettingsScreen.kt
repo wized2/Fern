@@ -523,7 +523,7 @@ internal fun SettingsContent(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Alerts", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    "Local only. Alerts show as a notification and are kept in the Alert log (More → Trends). The same kind of alert repeats at most every 10 minutes.",
+                    "Local only. Alerts show as a notification and are kept in the Alert log (More, then Trends). The same kind of alert repeats at most every 10 minutes.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
