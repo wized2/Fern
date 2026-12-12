@@ -81,7 +81,7 @@ const val EXTRA_DESTINATION = "com.endroid.fern.DESTINATION"
 internal enum class Tab { Home, Details, ActiveApps, More }
 
 /** Nested destinations opened from the More tab. */
-internal enum class MoreSub { None, Trends, Tests, Settings, Sensors, About, Additional }
+internal enum class MoreSub { None, Trends, Apps, Tests, Settings, Sensors, About, Additional }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,13 +144,20 @@ fun FernApp(
         )
     }
     var moreSub by rememberSaveable { mutableStateOf(MoreSub.None) }
+    // Which sensor or test is open inside More. Held here so Back steps out one level at a time.
+    var sensorSel by rememberSaveable { mutableStateOf<Int?>(null) }
+    var testSel by rememberSaveable { mutableStateOf<String?>(null) }
     val navHaptic = LocalHapticFeedback.current
     fun selectTab(next: Tab) {
         if (next != tab && haptics) {
             navHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
         tab = next
-        if (next != Tab.More) moreSub = MoreSub.None
+        if (next != Tab.More) {
+            moreSub = MoreSub.None
+            sensorSel = null
+            testSel = null
+        }
     }
     fun openMore(sub: MoreSub) {
         if (haptics) navHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -158,7 +165,11 @@ fun FernApp(
     }
     fun backFromMore() {
         if (haptics) navHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        moreSub = MoreSub.None
+        when {
+            moreSub == MoreSub.Sensors && sensorSel != null -> sensorSel = null
+            moreSub == MoreSub.Tests && testSel != null -> testSel = null
+            else -> moreSub = MoreSub.None
+        }
     }
     val view = LocalView.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -180,7 +191,8 @@ fun FernApp(
         backFromMore()
     }
     val topTitle = when {
-        onMoreChild && moreSub == MoreSub.Trends -> "Trends"
+        onMoreChild && moreSub == MoreSub.Trends -> "History"
+        onMoreChild && moreSub == MoreSub.Apps -> "Installed apps"
         onMoreChild && moreSub == MoreSub.Tests -> "Tests"
         onMoreChild && moreSub == MoreSub.Settings -> "Settings"
         onMoreChild && moreSub == MoreSub.Sensors -> "Sensors"
@@ -320,7 +332,7 @@ fun FernApp(
                     onRefreshElevated = onRefreshElevatedMetrics
                 )
                 key == Tab.More.name || key == "more/None" -> MoreContent(onOpen = { openMore(it) })
-                key == "more/Tests" -> TestsContent()
+                key == "more/Tests" -> TestsContent(selected = testSel, onSelect = { testSel = it })
                 key == "more/Settings" -> SettingsContent(
                     themeMode = themeMode,
                     seedColorArgb = seedColorArgb,
@@ -348,7 +360,8 @@ fun FernApp(
                     onElevatedInterval = onElevatedInterval
                 )
                 key == "more/Trends" -> TrendsContent()
-                key == "more/Sensors" -> SensorsContent()
+                key == "more/Apps" -> InstalledAppsContent()
+                key == "more/Sensors" -> SensorsContent(selected = sensorSel, onSelect = { sensorSel = it })
                 key == "more/About" -> AboutContent()
                 key == "more/Additional" -> AdditionalContent()
                 else -> MoreContent(onOpen = { openMore(it) })

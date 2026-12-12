@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
@@ -53,7 +54,8 @@ internal data class MoreItem(
 @Composable
 internal fun MoreContent(onOpen: (MoreSub) -> Unit) {
     val items = listOf(
-        MoreItem("Trends", "Battery, RAM, temp history · alert log", Icons.Default.ShowChart, MoreSub.Trends),
+        MoreItem("Installed apps", "User and system apps, package ids, details", Icons.Default.Apps, MoreSub.Apps),
+        MoreItem("History", "Battery, RAM, temp history and alert log", Icons.Default.ShowChart, MoreSub.Trends),
         MoreItem("Tests", "Run device tests", Icons.Default.Science, MoreSub.Tests),
         MoreItem("Sensors", "Sensors available on this device", Icons.Default.Sensors, MoreSub.Sensors),
         MoreItem("Settings", "Theme, refresh rate, screen", Icons.Default.Settings, MoreSub.Settings),
