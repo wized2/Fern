@@ -41,7 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun TestsContent() {
+internal fun TestsContent(selected: String? = null, onSelect: (String?) -> Unit = {}) {
     val context = LocalContext.current
     var colorTest by remember { mutableStateOf<Color?>(null) }
     var touchHits by remember { mutableStateOf(0) }
