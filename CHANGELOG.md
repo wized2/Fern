@@ -6,6 +6,8 @@ All notable changes to Fern are listed here. Versions follow the Android `versio
 
 **Added**
 * Sensors: tap a sensor for a live chart of its x, y and z values and an info card (maker, model, resolution, range, power, wake-up)
+* Tests is now a list with saved pass/fail marks and a Reset button. New free tests: flashlight, vibration pad (tap for a buzz, hold for continuous), volume buttons, multitouch, full-screen display colours, touch grid, backlight, light, proximity, accelerometer, gyroscope, compass, barometer, charging, speakers (left, right, both) and headset
+* Back from a sensor now returns to the sensor list instead of jumping to the More tab
 * Details has a Camera card for each camera (resolution, sensor size, pixel size, shutter and ISO ranges, flash, stabilization, video modes), read without any camera permission
 * Details has an Operating system card: Android version and codename, build, Treble, Mainline, dynamic partitions, seamless updates, verified boot, bootloader state, runtime, uptime and deep sleep
 * Details cards fold: tap a header to open or close it, and a one-line summary shows while it is closed. Processor and Memory stay open; the rest start folded
