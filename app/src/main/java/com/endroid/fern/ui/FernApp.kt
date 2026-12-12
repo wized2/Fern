@@ -81,7 +81,7 @@ const val EXTRA_DESTINATION = "com.endroid.fern.DESTINATION"
 internal enum class Tab { Home, Details, ActiveApps, More }
 
 /** Nested destinations opened from the More tab. */
-internal enum class MoreSub { None, Trends, Tests, Settings, Sensors, About, Additional }
+internal enum class MoreSub { None, Trends, Apps, Tests, Settings, Sensors, About, Additional }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -191,7 +191,8 @@ fun FernApp(
         backFromMore()
     }
     val topTitle = when {
-        onMoreChild && moreSub == MoreSub.Trends -> "Trends"
+        onMoreChild && moreSub == MoreSub.Trends -> "History"
+        onMoreChild && moreSub == MoreSub.Apps -> "Installed apps"
         onMoreChild && moreSub == MoreSub.Tests -> "Tests"
         onMoreChild && moreSub == MoreSub.Settings -> "Settings"
         onMoreChild && moreSub == MoreSub.Sensors -> "Sensors"
@@ -359,6 +360,7 @@ fun FernApp(
                     onElevatedInterval = onElevatedInterval
                 )
                 key == "more/Trends" -> TrendsContent()
+                key == "more/Apps" -> InstalledAppsContent()
                 key == "more/Sensors" -> SensorsContent(selected = sensorSel, onSelect = { sensorSel = it })
                 key == "more/About" -> AboutContent()
                 key == "more/Additional" -> AdditionalContent()
