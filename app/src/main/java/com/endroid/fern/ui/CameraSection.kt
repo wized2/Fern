@@ -34,7 +34,10 @@ internal fun CameraSection(index: Int) {
     }
     val list = cameras ?: return
     if (list.isEmpty()) return
-    DetailSection(icon = Icons.Default.PhotoCamera, title = "Camera", index = index) {
+    val summary = list.joinToString(", ") { cam ->
+        (cam.megapixels?.takeIf { it > 0 }?.let { "$it MP " } ?: "") + cam.facing.lowercase()
+    }
+    DetailSection(icon = Icons.Default.PhotoCamera, title = "Camera", index = index, summary = summary, startOpen = false) {
         list.forEachIndexed { i, cam ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             val sameFacingBefore = list.take(i).count { it.facing == cam.facing }

@@ -8,6 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +46,11 @@ internal fun OsSection(s: SystemSnapshot, index: Int) {
     val info by produceState<OsInfo?>(null) {
         value = withContext(Dispatchers.IO) { runCatching { OsInfoReader.read(ctx) }.getOrNull() }
     }
-    DetailSection(icon = Icons.Default.Android, title = "Operating system", index = index) {
+    DetailSection(
+        icon = Icons.Default.Android, title = "Operating system", index = index, startOpen = false,
+        summary = "${s.androidVersion} · patch ${s.securityPatch.ifBlank { "unknown" }}"
+    ) {
+        var more by rememberSaveable { mutableStateOf(false) }
         val os = info
         SpecRow("Android", os?.versionName ?: "${s.androidVersion} (API ${s.sdkInt})")
         SpecRow("Security patch", s.securityPatch.ifBlank { "—" })
@@ -53,6 +60,10 @@ internal fun OsSection(s: SystemSnapshot, index: Int) {
         SpecRow("Build date", os.buildDate)
         SpecRow("Architecture", os.architecture)
         SpecRow("Instruction sets", os.instructionSets.joinToString("\n"))
+        androidx.compose.material3.TextButton(onClick = { more = !more }) {
+            Text(if (more) "Hide updates, security and runtime" else "Updates, security and runtime")
+        }
+        if (!more) return@DetailSection
         SpecRow("Fingerprint", s.buildFingerprint)
 
         SubHeading("Updates")
