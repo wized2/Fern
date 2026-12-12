@@ -32,6 +32,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,7 +59,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.ThreeDRotation
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VolumeUp
@@ -142,7 +143,7 @@ private val allTests = listOf(
     TestSpec("light", "Light sensor", "Cover it and uncover it", Icons.Filled.Lightbulb, hasSensor(Sensor.TYPE_LIGHT)),
     TestSpec("proximity", "Proximity", "Cover the top of the phone", Icons.Filled.Sensors, hasSensor(Sensor.TYPE_PROXIMITY)),
     TestSpec("accelerometer", "Accelerometer", "Tilt the phone", Icons.Filled.ScreenRotation, hasSensor(Sensor.TYPE_ACCELEROMETER)),
-    TestSpec("gyroscope", "Gyroscope", "Rotate the phone", Icons.Filled.ThreeDRotation, hasSensor(Sensor.TYPE_GYROSCOPE)),
+    TestSpec("gyroscope", "Gyroscope", "Rotate the phone", Icons.Filled.Refresh, hasSensor(Sensor.TYPE_GYROSCOPE)),
     TestSpec("compass", "Compass", "Turn and watch the needle", Icons.Filled.Explore, hasSensor(Sensor.TYPE_ROTATION_VECTOR)),
     TestSpec("barometer", "Barometer", "Air pressure and altitude", Icons.Filled.Compress, hasSensor(Sensor.TYPE_PRESSURE)),
     TestSpec("charging", "Charging", "Plug and unplug a charger", Icons.Filled.BatteryChargingFull) { true },
@@ -332,7 +333,7 @@ private fun rememberSensor(type: Int): Pair<Sensor?, FloatArray> {
 
 /** A dialog that covers the whole screen, system bars included, and keeps the screen on. Back closes it. */
 @Composable
-private fun FullScreenDialog(onClose: () -> Unit, content: @Composable () -> Unit) {
+private fun FullScreenDialog(onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) {
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
@@ -675,7 +676,7 @@ private fun GyroscopeTest() {
     val y = v.getOrElse(1) { 0f }
     val z = v.getOrElse(2) { 0f }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(horizontal = 28.dp)) {
-        Icon(Icons.Filled.ThreeDRotation, null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
         listOf("x" to x, "y" to y, "z" to z).forEach { (n, value) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(n, modifier = Modifier.padding(end = 10.dp), style = MaterialTheme.typography.titleMedium)
