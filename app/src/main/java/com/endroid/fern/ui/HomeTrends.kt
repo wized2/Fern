@@ -8,6 +8,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.filled.TrendingFlat
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,8 +91,8 @@ internal fun HomeTrendsCard(
     val accent by animateColorAsState(
         when (selected) {
             HomeMetric.Cpu -> cs.primary
-            HomeMetric.Ram -> cs.secondary
-            HomeMetric.Net -> cs.tertiary
+            HomeMetric.Ram -> cs.primary
+            HomeMetric.Net -> cs.primary
             HomeMetric.Battery -> cs.primary
         },
         animationSpec = tween(350),
@@ -264,18 +269,22 @@ private fun MetricPills(selected: HomeMetric, onSelect: (HomeMetric) -> Unit) {
 @Composable
 private fun DirectionChip(direction: TrendDirection) {
     val cs = MaterialTheme.colorScheme
-    val (text, tint) = when (direction) {
-        TrendDirection.Rising -> "↑ Rising" to cs.tertiary
-        TrendDirection.Falling -> "↓ Falling" to cs.secondary
-        TrendDirection.Steady -> "→ Steady" to cs.onSurfaceVariant
+    val (text, icon) = when (direction) {
+        TrendDirection.Rising -> "Rising" to Icons.AutoMirrored.Filled.TrendingUp
+        TrendDirection.Falling -> "Falling" to Icons.AutoMirrored.Filled.TrendingDown
+        TrendDirection.Steady -> "Steady" to Icons.AutoMirrored.Filled.TrendingFlat
     }
+    val tint = if (direction == TrendDirection.Steady) cs.onSurfaceVariant else cs.primary
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(tint.copy(alpha = 0.14f))
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = tint, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+            Text(text, style = MaterialTheme.typography.labelLarge, color = tint, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

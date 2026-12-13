@@ -462,7 +462,7 @@ class AdvancedAccess(private val context: Context) {
 
     private suspend fun sampleCpuFromProcStat(dwellMs: Int): Pair<Float, Boolean>? {
         val sec = String.format(java.util.Locale.US, "%.2f", dwellMs / 1000.0)
-        // One shell: sample → sleep → sample (native monitors do the same)
+        // One shell: sample to sleep, then sample (native monitors do the same)
         val cmd = buildString {
             append("a=$(grep '^cpu ' /proc/stat); sleep ")
             append(sec)

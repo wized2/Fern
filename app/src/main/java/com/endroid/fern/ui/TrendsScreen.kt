@@ -227,7 +227,7 @@ internal fun TrendsContent() {
                             } else {
                                 String.format(Locale.US, "%.0f%%", abs(delta))
                             }
-                            (if (delta > 0) "↑ " else "↓ ") + mag + " vs before"
+                            mag + (if (delta > 0) " higher" else " lower") + " than before"
                         }
                         Box(
                             Modifier
@@ -289,7 +289,7 @@ internal fun TrendsContent() {
                 sessions.forEach { c ->
                     Line(
                         df.format(Date(c.startT)),
-                        "${c.startPct}% → ${c.endPct}% · ${formatDuration(c.endT - c.startT)}" +
+                        "${c.startPct}% to ${c.endPct}% · ${formatDuration(c.endT - c.startT)}" +
                             (c.ratePerHour()?.takeIf { c.gainedPct > 0 }?.let { String.format(Locale.US, " · +%.0f%%/h", it) } ?: "") +
                             (c.avgTempC?.let { " · " + TempUnit.fmt(it, 0) } ?: "")
                     )
@@ -300,7 +300,7 @@ internal fun TrendsContent() {
         Detail("Alert log") {
             if (alerts.isEmpty()) {
                 Text(
-                    "Nothing has crossed your alert limits. Set limits in Settings → Alerts.",
+                    "Nothing has crossed your alert limits. Set limits in Settings, under Alerts.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {

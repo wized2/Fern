@@ -4,7 +4,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -49,15 +48,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun SensorsContent() {
+internal fun SensorsContent(selected: Int?, onSelect: (Int?) -> Unit) {
     val context = LocalContext.current
     val sensors = remember {
         val sm = context.getSystemService(android.content.Context.SENSOR_SERVICE) as? SensorManager
         sm?.getSensorList(Sensor.TYPE_ALL)?.sortedBy { sensorTypeLabel(it.type).lowercase() + it.name.lowercase() } ?: emptyList()
     }
-    var selected by remember { mutableStateOf<Int?>(null) }
     val current = selected?.let { sensors.getOrNull(it) }
-    BackHandler(enabled = current != null) { selected = null }
 
     if (current != null) {
         SensorDetail(current)
@@ -97,7 +94,7 @@ internal fun SensorsContent() {
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { selected = i }
+                        .clickable { onSelect(i) }
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                         Text(
