@@ -18,7 +18,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -30,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,20 +47,20 @@ import com.endroid.fern.BuildConfig
 internal data class MoreItem(
     val title: String,
     val subtitle: String,
-    val icon: LucideIcon,
+    val icon: ImageVector,
     val sub: MoreSub
 )
 
 @Composable
 internal fun MoreContent(onOpen: (MoreSub) -> Unit) {
     val items = listOf(
-        MoreItem("Installed apps", "User and system apps, package ids, details", Lucide.Grid, MoreSub.Apps),
-        MoreItem("History", "Battery, RAM, temp history and alert log", Lucide.Chart, MoreSub.Trends),
-        MoreItem("Tests", "Run device tests", Lucide.Flask, MoreSub.Tests),
-        MoreItem("Sensors", "Sensors available on this device", Lucide.Activity, MoreSub.Sensors),
-        MoreItem("Settings", "Theme, refresh rate, screen", Lucide.Settings, MoreSub.Settings),
-        MoreItem("Additional", "Notch island · temp · RAM", Lucide.Layers, MoreSub.Additional),
-        MoreItem("About", "Version, license, source", Lucide.Info, MoreSub.About)
+        MoreItem("Installed apps", "User and system apps, package ids, details", Icons.Rounded.Apps, MoreSub.Apps),
+        MoreItem("History", "Battery, RAM, temp history and alert log", Icons.Default.ShowChart, MoreSub.Trends),
+        MoreItem("Tests", "Run device tests", Icons.Default.Science, MoreSub.Tests),
+        MoreItem("Sensors", "Sensors available on this device", Icons.Default.Sensors, MoreSub.Sensors),
+        MoreItem("Settings", "Theme, refresh rate, screen", Icons.Default.Settings, MoreSub.Settings),
+        MoreItem("Additional", "Notch island · temp · RAM", Icons.Default.Layers, MoreSub.Additional),
+        MoreItem("About", "Version, license, source", Icons.Default.Info, MoreSub.About)
     )
     Column(
         modifier = Modifier
@@ -99,7 +108,7 @@ internal fun MoreContent(onOpen: (MoreSub) -> Unit) {
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                item.icon.vector(),
+                                item.icon,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)

@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -254,28 +256,28 @@ fun FernApp(
                 NavigationBarItem(
                     selected = tab == Tab.Home,
                     onClick = { selectTab(Tab.Home) },
-                    icon = { NavIcon(tab == Tab.Home, Lucide.Home) },
+                    icon = { NavIcon(tab == Tab.Home, Lucide.Home.vector(tab == Tab.Home)) },
                     label = { Text(stringResource(R.string.nav_home), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
                 NavigationBarItem(
                     selected = tab == Tab.Details,
                     onClick = { selectTab(Tab.Details) },
-                    icon = { NavIcon(tab == Tab.Details, Lucide.Cpu) },
+                    icon = { NavIcon(tab == Tab.Details, Icons.Rounded.Memory) },
                     label = { Text(stringResource(R.string.nav_details), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
                 NavigationBarItem(
                     selected = tab == Tab.ActiveApps,
                     onClick = { selectTab(Tab.ActiveApps) },
-                    icon = { NavIcon(tab == Tab.ActiveApps, Lucide.Grid) },
+                    icon = { NavIcon(tab == Tab.ActiveApps, Lucide.Grid.vector(tab == Tab.ActiveApps)) },
                     label = { Text(stringResource(R.string.nav_active_apps), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
                 NavigationBarItem(
                     selected = tab == Tab.More,
                     onClick = { selectTab(Tab.More) },
-                    icon = { NavIcon(tab == Tab.More, Lucide.More) },
+                    icon = { NavIcon(tab == Tab.More, Icons.Rounded.MoreHoriz) },
                     label = { Text(stringResource(R.string.nav_more), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
@@ -368,7 +370,7 @@ fun FernApp(
 }
 
 @Composable
-internal fun NavIcon(selected: Boolean, icon: LucideIcon) {
+internal fun NavIcon(selected: Boolean, icon: ImageVector) {
     val sc by animateFloatAsState(
         if (selected) 1.14f else 1f,
         animationSpec = androidx.compose.animation.core.spring(
@@ -378,7 +380,7 @@ internal fun NavIcon(selected: Boolean, icon: LucideIcon) {
         label = "navIcon"
     )
     Icon(
-        icon.vector(if (selected) 2.5f else 1.75f),
+        icon,
         contentDescription = null, // the item label announces the destination
         modifier = Modifier.graphicsLayer { scaleX = sc; scaleY = sc }
     )
