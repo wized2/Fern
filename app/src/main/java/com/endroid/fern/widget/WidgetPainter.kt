@@ -238,7 +238,7 @@ internal class WidgetPainter(private val ctx: Context, private val wDp: Int, pri
         text.typeface = medium; text.textSize = sp(12f)
         val dm = text.fontMetrics
         val detailBase = h - mx - dm.descent
-        line(c, m.detail, cx, detailBase, textW, sp(12f), dp(8f), medium, alpha = 220, center = true)
+        line(c, m.status, cx, detailBase, textW, sp(12f), dp(8f), medium, alpha = 220, center = true)
 
         val bigBase = minOf(h * 0.30f, w * 0.30f, sp(64f))
         text.typeface = condensed; text.textSize = bigBase
