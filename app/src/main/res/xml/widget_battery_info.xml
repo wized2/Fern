@@ -3,7 +3,7 @@
     android:minWidth="140dp"
     android:minHeight="56dp"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_pill"
+    android:initialLayout="@layout/widget_card"
     android:previewImage="@drawable/widget_preview_battery"
     android:resizeMode="horizontal"
     android:widgetCategory="home_screen"
