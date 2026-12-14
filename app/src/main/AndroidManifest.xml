@@ -95,6 +95,7 @@
             android:label="@string/widget_battery_title">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.endroid.fern.widget.REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -106,10 +107,23 @@
             android:label="@string/widget_ram_title">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.endroid.fern.widget.REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_ram_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.StorageWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_storage_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.endroid.fern.widget.REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_storage_info" />
         </receiver>
     </application>
 </manifest>

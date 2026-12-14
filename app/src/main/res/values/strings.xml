@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fern</string>
-    <string name="widget_battery_desc">Fern battery status</string>
-    <string name="widget_ram_desc">Fern RAM usage</string>
+    <string name="widget_battery_desc">Fern battery status. Tap to refresh.</string>
+    <string name="widget_ram_desc">Fern RAM usage. Tap to refresh.</string>
     <string name="widget_battery_title">Battery</string>
     <string name="widget_ram_title">RAM</string>
+    <string name="widget_storage_title">Storage</string>
+    <string name="widget_storage_desc">Fern storage usage. Tap to refresh.</string>
+    <string name="widget_open_fern">Open Fern</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_details">Details</string>

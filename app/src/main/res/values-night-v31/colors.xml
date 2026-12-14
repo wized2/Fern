@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fern_widget_bg">@android:color/system_accent2_800</color>
+    <color name="fern_widget_fill">@android:color/system_accent1_600</color>
+    <color name="fern_widget_text">@android:color/system_accent1_100</color>
+</resources>

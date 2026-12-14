@@ -114,7 +114,13 @@ internal fun AboutContent() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Permissions: network state for throughput, vibrate for tests/haptics, and optional Usage access for Active Apps. Nothing leaves the device.",
+                    "Permissions: network state for throughput, vibrate for tests/haptics, the installed app list for Installed apps, and optional Usage access for Active Apps. Nothing leaves the device.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text("Credits", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    "The Home and Apps tab icons are drawn after Lucide (lucide.dev, ISC licence). Other icons are from Material Icons (Apache 2.0).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
