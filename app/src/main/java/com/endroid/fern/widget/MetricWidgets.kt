@@ -1,54 +1,78 @@
 package com.endroid.fern.widget
 
+import android.app.ActivityManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import android.app.ActivityManager
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.StatFs
+import android.view.View
 import android.widget.RemoteViews
 import com.endroid.fern.MainActivity
 import com.endroid.fern.R
+import com.endroid.fern.data.Prefs
+import com.endroid.fern.monitor.TempFormat
+import com.endroid.fern.ui.formatMb
+import java.util.Locale
 
-class BatteryWidgetProvider : AppWidgetProvider() {
+private const val ACTION_REFRESH = "com.endroid.fern.widget.REFRESH"
+
+/** Base class: tapping the widget refreshes it with a short spinner, the icon opens Fern. */
+abstract class PillWidgetProvider internal constructor(private val kind: MetricKind) : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        pushUpdate(context, appWidgetManager, appWidgetIds, MetricKind.BATTERY)
+        pushUpdate(context, appWidgetManager, appWidgetIds, kind, refreshing = false)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION_REFRESH) {
+            super.onReceive(context, intent)
+            return
+        }
+        val app = context.applicationContext
+        val mgr = AppWidgetManager.getInstance(app)
+        val ids = mgr.getAppWidgetIds(ComponentName(app, this::class.java))
+        pushUpdate(app, mgr, ids, kind, refreshing = true)
+        val pending = goAsync()
+        Handler(Looper.getMainLooper()).postDelayed({
+            try {
+                pushUpdate(app, mgr, ids, kind, refreshing = false)
+            } finally {
+                pending.finish()
+            }
+        }, 700L)
     }
 }
 
-class RamWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        pushUpdate(context, appWidgetManager, appWidgetIds, MetricKind.RAM)
-    }
-}
+class BatteryWidgetProvider : PillWidgetProvider(MetricKind.BATTERY)
+class RamWidgetProvider : PillWidgetProvider(MetricKind.RAM)
+class StorageWidgetProvider : PillWidgetProvider(MetricKind.STORAGE)
 
-private enum class MetricKind { BATTERY, RAM }
+internal enum class MetricKind { BATTERY, RAM, STORAGE }
 
-/** Pushes fresh values to every placed Battery and RAM widget (the system only refreshes them ~every 30 min). */
+/** Pushes fresh values to every placed widget (the system only refreshes them about every 30 minutes). */
 fun refreshWidgets(context: Context) {
     try {
         val app = context.applicationContext
         val mgr = AppWidgetManager.getInstance(app)
-        val bat = mgr.getAppWidgetIds(android.content.ComponentName(app, BatteryWidgetProvider::class.java))
-        val ram = mgr.getAppWidgetIds(android.content.ComponentName(app, RamWidgetProvider::class.java))
-        pushUpdate(app, mgr, bat, MetricKind.BATTERY)
-        pushUpdate(app, mgr, ram, MetricKind.RAM)
+        fun ids(c: Class<*>) = mgr.getAppWidgetIds(ComponentName(app, c))
+        pushUpdate(app, mgr, ids(BatteryWidgetProvider::class.java), MetricKind.BATTERY, false)
+        pushUpdate(app, mgr, ids(RamWidgetProvider::class.java), MetricKind.RAM, false)
+        pushUpdate(app, mgr, ids(StorageWidgetProvider::class.java), MetricKind.STORAGE, false)
     } catch (_: Exception) {
     }
 }
 
-/** Build once and push to every id (identical content), never throwing out of the receiver. */
-private fun pushUpdate(
-    context: Context,
-    manager: AppWidgetManager,
-    ids: IntArray,
-    kind: MetricKind,
-) {
+private fun pushUpdate(context: Context, manager: AppWidgetManager, ids: IntArray, kind: MetricKind, refreshing: Boolean) {
     if (ids.isEmpty()) return
     try {
-        manager.updateAppWidget(ids, buildViews(context.applicationContext, kind))
+        manager.updateAppWidget(ids, buildViews(context.applicationContext, kind, refreshing))
     } catch (_: Exception) {
     }
 }
@@ -56,9 +80,8 @@ private fun pushUpdate(
 private class BatteryReading(val percent: Int, val charging: Boolean, val tempC: Float?)
 
 /**
- * Widgets only need battery/RAM. SystemMetrics.capture() is a shared stateful singleton
- * (CPU/net deltas), so calling it from the receiver would corrupt the app's baselines
- * and do ~50 file reads on the main thread.
+ * Widgets only need battery, RAM and storage. SystemMetrics.capture() is a shared stateful singleton
+ * (CPU and network deltas), so calling it from a receiver would corrupt the app's baselines.
  */
 private fun readBattery(context: Context): BatteryReading? = try {
     val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -71,8 +94,7 @@ private fun readBattery(context: Context): BatteryReading? = try {
         val t = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
         BatteryReading(
             percent = (level * 100 / scale).coerceIn(0, 100),
-            charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                status == BatteryManager.BATTERY_STATUS_FULL,
+            charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL,
             tempC = if (t == Int.MIN_VALUE) null else t / 10f,
         )
     }
@@ -80,71 +102,76 @@ private fun readBattery(context: Context): BatteryReading? = try {
     null
 }
 
-private class RamReading(val percent: Int, val usedMb: Long, val totalMb: Long)
+private fun gb(bytes: Long): String = String.format(Locale.getDefault(), "%.1f GB", bytes / 1e9)
 
-private fun readRam(context: Context): RamReading? = try {
-    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-    val mi = ActivityManager.MemoryInfo()
-    am.getMemoryInfo(mi)
-    if (mi.totalMem > 0L) {
-        val used = (mi.totalMem - mi.availMem).coerceAtLeast(0L)
-        RamReading(
-            percent = (used * 100 / mi.totalMem).toInt().coerceIn(0, 100),
-            usedMb = used / (1024 * 1024),
-            totalMb = mi.totalMem / (1024 * 1024),
-        )
-    } else null
-} catch (_: Exception) {
-    null
-}
-
-private fun buildViews(context: Context, kind: MetricKind): RemoteViews {
-    val views = RemoteViews(context.packageName, R.layout.widget_metric)
+private fun buildViews(context: Context, kind: MetricKind, refreshing: Boolean): RemoteViews {
+    val views = RemoteViews(context.packageName, R.layout.widget_pill)
+    var value = "Open Fern"
+    var subtitle = ""
+    var percent = 0
 
     when (kind) {
         MetricKind.BATTERY -> {
-            views.setTextViewText(R.id.widget_title, "Battery")
-            val b = readBattery(context)
-            if (b != null) {
-                views.setTextViewText(R.id.widget_value, "${b.percent}%")
-                views.setProgressBar(R.id.widget_progress, 100, b.percent, false)
-                val temp = b.tempC
+            views.setImageViewResource(R.id.widget_icon, R.drawable.ic_widget_battery)
+            readBattery(context)?.let { b ->
+                percent = b.percent
+                value = "${b.percent}%"
                 val status = if (b.charging) "Charging" else "On battery"
-                views.setTextViewText(
-                    R.id.widget_subtitle,
-                    if (temp != null && temp > 0f) {
-                        String.format(java.util.Locale.getDefault(), "%s · %.0f°C", status, temp)
-                    } else {
-                        status
-                    }
-                )
-            } else {
-                views.setTextViewText(R.id.widget_value, "—")
-                views.setProgressBar(R.id.widget_progress, 100, 0, false)
-                views.setTextViewText(R.id.widget_subtitle, "Open Fern")
+                val temp = b.tempC
+                subtitle = if (temp != null && temp > 0f) {
+                    status + ", " + TempFormat.format(temp, Prefs(context).tempFahrenheit, decimals = 0)
+                } else status
             }
         }
         MetricKind.RAM -> {
-            views.setTextViewText(R.id.widget_title, "Memory")
-            val r = readRam(context)
-            if (r != null) {
-                views.setTextViewText(R.id.widget_value, "${r.percent}%")
-                views.setProgressBar(R.id.widget_progress, 100, r.percent, false)
-                views.setTextViewText(R.id.widget_subtitle, "${r.usedMb} / ${r.totalMb} MB")
-            } else {
-                views.setTextViewText(R.id.widget_value, "—")
-                views.setProgressBar(R.id.widget_progress, 100, 0, false)
-                views.setTextViewText(R.id.widget_subtitle, "Open Fern")
+            views.setImageViewResource(R.id.widget_icon, R.drawable.ic_widget_memory)
+            runCatching {
+                val mi = ActivityManager.MemoryInfo()
+                (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
+                if (mi.totalMem > 0L) {
+                    val used = (mi.totalMem - mi.availMem).coerceAtLeast(0L)
+                    percent = (used * 100 / mi.totalMem).toInt().coerceIn(0, 100)
+                    value = formatMb(used / (1024 * 1024)) + " / " + formatMb(mi.totalMem / (1024 * 1024))
+                    subtitle = "RAM, $percent% used"
+                }
+            }
+        }
+        MetricKind.STORAGE -> {
+            views.setImageViewResource(R.id.widget_icon, R.drawable.ic_widget_storage)
+            runCatching {
+                val st = StatFs(Environment.getDataDirectory().path)
+                val total = st.totalBytes
+                val used = (total - st.availableBytes).coerceAtLeast(0L)
+                if (total > 0L) {
+                    percent = (used * 100 / total).toInt().coerceIn(0, 100)
+                    value = gb(used) + " / " + gb(total)
+                    subtitle = "Storage, $percent% used"
+                }
             }
         }
     }
 
-    val open = PendingIntent.getActivity(
-        context,
-        if (kind == MetricKind.BATTERY) 1 else 2,
-        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    views.setTextViewText(R.id.widget_value, if (refreshing) "Refreshing" else value)
+    views.setTextViewText(R.id.widget_subtitle, if (refreshing) "" else subtitle)
+    views.setProgressBar(R.id.widget_progress, 100, if (refreshing) 0 else percent, false)
+    views.setViewVisibility(R.id.widget_icon, if (refreshing) View.GONE else View.VISIBLE)
+    views.setViewVisibility(R.id.widget_spinner, if (refreshing) View.VISIBLE else View.GONE)
+
+    val component = when (kind) {
+        MetricKind.BATTERY -> BatteryWidgetProvider::class.java
+        MetricKind.RAM -> RamWidgetProvider::class.java
+        MetricKind.STORAGE -> StorageWidgetProvider::class.java
+    }
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    val refresh = PendingIntent.getBroadcast(
+        context, kind.ordinal + 10,
+        Intent(context, component).setAction(ACTION_REFRESH), flags
     )
-    views.setOnClickPendingIntent(R.id.widget_root, open)
+    val open = PendingIntent.getActivity(
+        context, kind.ordinal + 20,
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags
+    )
+    views.setOnClickPendingIntent(R.id.widget_root, refresh)
+    views.setOnClickPendingIntent(R.id.widget_icon, open)
     return views
 }

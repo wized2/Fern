@@ -2,4 +2,7 @@
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
     <color name="fern_window_bg">#F6FBF4</color>
+    <color name="fern_widget_bg">#F3E1D8</color>
+    <color name="fern_widget_fill">#E2A98F</color>
+    <color name="fern_widget_text">#4A2A1E</color>
 </resources>
