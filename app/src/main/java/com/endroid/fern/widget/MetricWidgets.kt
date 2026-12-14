@@ -169,28 +169,43 @@ private fun readMetric(context: Context, kind: MetricKind): MetricData {
     return MetricData(icon, value, subtitle, percent)
 }
 
-/** The usage fill with a rounded end, drawn at the widget's real size so the corners are never stretched. */
-private fun fillBitmap(context: Context, percent: Int, wDp: Int, hDp: Int): Bitmap {
+/** Wide and short widgets get the pill, anything taller gets the tile. */
+private fun isTile(wDp: Int, hDp: Int) = hDp >= 96 || wDp < 1.8f * hDp
+
+/** The usage fill with rounded ends, drawn at the widget's real size so the corners are never stretched. */
+private fun fillBitmap(context: Context, percent: Int, wDp: Int, hDp: Int, tile: Boolean): Bitmap {
     val d = context.resources.displayMetrics.density
     val w = (wDp * d).toInt().coerceAtLeast(2)
     val h = (hDp * d).toInt().coerceAtLeast(2)
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     if (percent <= 0) return bmp
-    val inner = h - 2f * 6 * d // the bar is inset by the 6dp widget padding
-    val left = 0f
-    val width = (w - 2f * 6 * d) * percent / 100f
-    val right = left + width.coerceAtLeast(inner)
+    val pad = 6 * d
+    val innerW = w - 2 * pad
+    val innerH = h - 2 * pad
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.fern_widget_fill) }
-    Canvas(bmp).drawRoundRect(RectF(left + 6 * d, 6 * d, right + 6 * d, h - 6 * d), inner / 2, inner / 2, paint)
+    val rect: RectF
+    val radius: Float
+    if (tile) {
+        // Rises from the bottom like a level.
+        val fh = (innerH * percent / 100f).coerceAtLeast(minOf(innerW, innerH, 44 * d)).coerceAtMost(innerH)
+        rect = RectF(pad, pad + innerH - fh, pad + innerW, pad + innerH)
+        radius = minOf(22 * d, rect.width() / 2, rect.height() / 2)
+    } else {
+        val fw = (innerW * percent / 100f).coerceAtLeast(innerH).coerceAtMost(innerW)
+        rect = RectF(pad, pad, pad + fw, pad + innerH)
+        radius = innerH / 2
+    }
+    Canvas(bmp).drawRoundRect(rect, radius, radius, paint)
     return bmp
 }
 
 private fun buildViews(context: Context, kind: MetricKind, data: MetricData, refreshing: Boolean, wDp: Int, hDp: Int): RemoteViews {
-    val views = RemoteViews(context.packageName, R.layout.widget_pill)
+    val tile = isTile(wDp, hDp)
+    val views = RemoteViews(context.packageName, if (tile) R.layout.widget_tile else R.layout.widget_pill)
     views.setImageViewResource(R.id.widget_icon, data.icon)
     views.setTextViewText(R.id.widget_value, if (refreshing) "Refreshing" else data.value)
     views.setTextViewText(R.id.widget_subtitle, if (refreshing) "" else data.subtitle)
-    views.setImageViewBitmap(R.id.widget_bar, fillBitmap(context, if (refreshing) 0 else data.percent, wDp, hDp))
+    views.setImageViewBitmap(R.id.widget_bar, fillBitmap(context, if (refreshing) 0 else data.percent, wDp, hDp, tile))
     views.setViewVisibility(R.id.widget_icon, if (refreshing) View.GONE else View.VISIBLE)
     views.setViewVisibility(R.id.widget_spinner, if (refreshing) View.VISIBLE else View.GONE)
 
