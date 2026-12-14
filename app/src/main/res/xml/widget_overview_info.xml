@@ -4,7 +4,7 @@
     android:minHeight="110dp"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_card"
-    android:previewImage="@drawable/widget_preview_ram"
+    android:previewImage="@drawable/widget_preview_overview"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_overview_desc" />
