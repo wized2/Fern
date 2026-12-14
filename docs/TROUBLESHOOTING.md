@@ -9,6 +9,18 @@ Open Shizuku, make sure it is running (restart it after a reboot unless you use 
 ## The overlay does not appear
 The overlay needs the "Display over other apps" permission. Enable it for Fern in system settings, then switch the overlay on again in Fern.
 
+## A widget shows "Open Fern" or old numbers
+Widgets only refresh about every 30 minutes on their own. Tap the widget to refresh it now. If it still says "Open Fern", open the app once so Android lets it read the values, then tap again.
+
+## The widget looks stretched or cut off
+Resize it: Fern redraws widgets at their real size. Wide and short gives a pill, taller or squarer gives a tile. Overview shows one to three rows depending on its height.
+
+## Installed apps is missing an app
+Installed apps lists every app Android reports to Fern (the `QUERY_ALL_PACKAGES` permission). Apps in a work profile or a second user may not be visible to apps outside that profile.
+
+## A sensor or camera detail says "n/a"
+Fern only shows what the phone reports. Many devices leave out sensor power, camera sensor size or ISO ranges. Nothing needs a permission, so there is nothing to grant.
+
 ## Readings stop when the screen is off
 Some vendors stop background work aggressively. Set Fern's battery usage to "Unrestricted" (wording varies by device) if you want continuous history.
 

@@ -42,20 +42,22 @@ Most system monitors are full of ads or need root for the basics. Fern is a clea
 - **Live dashboard:** CPU, RAM, battery, storage and network at a glance
 - **Trends card on Home:** one scrubbable chart with a CPU / RAM / Net / Battery switcher, a live value, a rising / falling / steady chip and a low / average / peak strip
 - **Trends screen:** touch to read any moment, compare with the previous period, see the busiest hour of the day, charging speed per session, and export history as CSV
-- **Details and peaks:** breakdowns and shareable metric snapshots
+- **Details on tap:** tap any Home card for live technical readings and a session low, average and high, with a *Copy summary* button
+- **Hardware details:** foldable cards for processor, memory, display, cameras, operating system, connectivity and more
 - **Active apps:** process view, with per-app CPU and RAM when elevated access is on
+- **Installed apps:** every user and system app, with search, filters and a detail sheet (versions, SDKs, installer, size, signing certificate, permissions)
 
 **Friendly by design**
 - **Insights:** a mood badge and plain-language notes ("Storage is almost full") instead of raw numbers
 - **Charging reminder:** a nudge to unplug at 80 / 90 / 95%, gentler on the battery
-- **Material You:** seed colors, light / dark / system, and an AMOLED-friendly dark theme
+- **Material You:** seed colors (or type a hex code), light / dark / system, and an AMOLED-friendly dark theme
 - **Compact home:** tighter spacing for small screens
 
 **Always at hand**
 - **Overlay** (optional): a compact temperature and RAM readout over other apps, with a quick settings tile
-- **Details on tap:** tap CPU, RAM, thermal, storage or battery on Home, or the big number in Live trends, for live technical details (clock per core, swap, charger, cycles; on the Net tab signal, link speed, band, IP and carrier)
-- **Home-screen widgets:** battery and RAM
-- **Sensors, tests and about:** tucked under *More* so Home stays clean
+- **Details on tap, in Live trends:** tap the big number for the matching details; the Net tab shows signal, link speed, band, Wi-Fi standard, IP, SIM and roaming
+- **Home-screen widgets:** Battery, RAM, Storage and a three-row Overview. Material You pills that follow your wallpaper and become tiles when resized taller; tap to refresh
+- **Sensors and tests:** a live chart for every sensor and a saved list of hardware tests (touch, display, audio, sensors and more), tucked under *More* so Home stays clean
 
 **Private**
 - No account, no analytics, no ads, and nothing leaves your device
@@ -113,6 +115,7 @@ Every permission in `app/src/main/AndroidManifest.xml`, in plain words:
 | `FOREGROUND_SERVICE` | Keeps the overlay running while it is on screen | Yes, only while the overlay runs |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Same, for the overlay service | Yes, only while the overlay runs |
 | `POST_NOTIFICATIONS` | Shows the small "overlay is running" notice | Yes, only while the overlay runs |
+| `QUERY_ALL_PACKAGES` | Lists every installed app on *Installed apps*. Granted at install, no prompt; nothing leaves your device | No |
 | `PACKAGE_USAGE_STATS` | Lists your active apps with their CPU and RAM use | Yes, only if you grant Usage access for *Active apps* |
 
 </details>
