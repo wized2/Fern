@@ -31,8 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.filled.Sensors
@@ -258,7 +256,7 @@ fun FernApp(
                 NavigationBarItem(
                     selected = tab == Tab.Home,
                     onClick = { selectTab(Tab.Home) },
-                    icon = { NavIcon(tab == Tab.Home, Icons.Rounded.Home) },
+                    icon = { NavIcon(tab == Tab.Home, Lucide.Home.vector(tab == Tab.Home)) },
                     label = { Text(stringResource(R.string.nav_home), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
@@ -272,7 +270,7 @@ fun FernApp(
                 NavigationBarItem(
                     selected = tab == Tab.ActiveApps,
                     onClick = { selectTab(Tab.ActiveApps) },
-                    icon = { NavIcon(tab == Tab.ActiveApps, Icons.Rounded.Apps) },
+                    icon = { NavIcon(tab == Tab.ActiveApps, Lucide.Grid.vector(tab == Tab.ActiveApps)) },
                     label = { Text(stringResource(R.string.nav_active_apps), style = MaterialTheme.typography.labelMedium) },
                     alwaysShowLabel = true
                 )
