@@ -7,6 +7,8 @@
     <string name="widget_ram_title">RAM</string>
     <string name="widget_storage_title">Storage</string>
     <string name="widget_storage_desc">Fern storage usage. Tap to refresh.</string>
+    <string name="widget_overview_title">Overview</string>
+    <string name="widget_overview_desc">Battery, RAM and storage together. Tap to refresh.</string>
     <string name="widget_open_fern">Open Fern</string>
 
     <string name="nav_home">Home</string>
