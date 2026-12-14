@@ -3,6 +3,6 @@
     <color name="ic_launcher_background">#FFFFFF</color>
     <color name="fern_window_bg">#F6FBF4</color>
     <color name="fern_widget_bg">#E3EFE0</color>
-    <color name="fern_widget_fill">#9FD4A8</color>
+    <color name="fern_widget_fill">#86C694</color>
     <color name="fern_widget_text">#0F3B1E</color>
 </resources>
