@@ -7,6 +7,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Environment
@@ -28,6 +32,10 @@ private const val ACTION_REFRESH = "com.endroid.fern.widget.REFRESH"
 abstract class PillWidgetProvider internal constructor(private val kind: MetricKind) : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         pushUpdate(context, appWidgetManager, appWidgetIds, kind, refreshing = false)
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle?) {
+        pushUpdate(context, appWidgetManager, intArrayOf(appWidgetId), kind, refreshing = false)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -71,9 +79,16 @@ fun refreshWidgets(context: Context) {
 
 private fun pushUpdate(context: Context, manager: AppWidgetManager, ids: IntArray, kind: MetricKind, refreshing: Boolean) {
     if (ids.isEmpty()) return
-    try {
-        manager.updateAppWidget(ids, buildViews(context.applicationContext, kind, refreshing))
-    } catch (_: Exception) {
+    val app = context.applicationContext
+    val data = readMetric(app, kind)
+    ids.forEach { id ->
+        try {
+            val o = manager.getAppWidgetOptions(id)
+            val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180).coerceIn(80, 400)
+            val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 56).coerceIn(40, 100)
+            manager.updateAppWidget(id, buildViews(app, kind, data, refreshing, wDp, hDp))
+        } catch (_: Exception) {
+        }
     }
 }
 
@@ -104,15 +119,16 @@ private fun readBattery(context: Context): BatteryReading? = try {
 
 private fun gb(bytes: Long): String = String.format(Locale.getDefault(), "%.1f GB", bytes / 1e9)
 
-private fun buildViews(context: Context, kind: MetricKind, refreshing: Boolean): RemoteViews {
-    val views = RemoteViews(context.packageName, R.layout.widget_pill)
+private class MetricData(val icon: Int, val value: String, val subtitle: String, val percent: Int)
+
+private fun readMetric(context: Context, kind: MetricKind): MetricData {
     var value = "Open Fern"
     var subtitle = ""
     var percent = 0
-
+    val icon: Int
     when (kind) {
         MetricKind.BATTERY -> {
-            views.setImageViewResource(R.id.widget_icon, R.drawable.ic_widget_battery)
+            icon = R.drawable.ic_widget_battery
             readBattery(context)?.let { b ->
                 percent = b.percent
                 value = "${b.percent}%"
@@ -124,7 +140,7 @@ private fun buildViews(context: Context, kind: MetricKind, refreshing: Boolean):
             }
         }
         MetricKind.RAM -> {
-            views.setImageViewResource(R.id.widget_icon, R.drawable.ic_widget_memory)
+            icon = R.drawable.ic_widget_memory
             runCatching {
                 val mi = ActivityManager.MemoryInfo()
                 (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
@@ -137,7 +153,7 @@ private fun buildViews(context: Context, kind: MetricKind, refreshing: Boolean):
             }
         }
         MetricKind.STORAGE -> {
-            views.setImageViewResource(R.id.widget_icon, R.drawable.ic_widget_storage)
+            icon = R.drawable.ic_widget_storage
             runCatching {
                 val st = StatFs(Environment.getDataDirectory().path)
                 val total = st.totalBytes
@@ -150,10 +166,31 @@ private fun buildViews(context: Context, kind: MetricKind, refreshing: Boolean):
             }
         }
     }
+    return MetricData(icon, value, subtitle, percent)
+}
 
-    views.setTextViewText(R.id.widget_value, if (refreshing) "Refreshing" else value)
-    views.setTextViewText(R.id.widget_subtitle, if (refreshing) "" else subtitle)
-    views.setProgressBar(R.id.widget_progress, 100, if (refreshing) 0 else percent, false)
+/** The usage fill with a rounded end, drawn at the widget's real size so the corners are never stretched. */
+private fun fillBitmap(context: Context, percent: Int, wDp: Int, hDp: Int): Bitmap {
+    val d = context.resources.displayMetrics.density
+    val w = (wDp * d).toInt().coerceAtLeast(2)
+    val h = (hDp * d).toInt().coerceAtLeast(2)
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    if (percent <= 0) return bmp
+    val inner = h - 2f * 6 * d // the bar is inset by the 6dp widget padding
+    val left = 0f
+    val width = (w - 2f * 6 * d) * percent / 100f
+    val right = left + width.coerceAtLeast(inner)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.fern_widget_fill) }
+    Canvas(bmp).drawRoundRect(RectF(left + 6 * d, 6 * d, right + 6 * d, h - 6 * d), inner / 2, inner / 2, paint)
+    return bmp
+}
+
+private fun buildViews(context: Context, kind: MetricKind, data: MetricData, refreshing: Boolean, wDp: Int, hDp: Int): RemoteViews {
+    val views = RemoteViews(context.packageName, R.layout.widget_pill)
+    views.setImageViewResource(R.id.widget_icon, data.icon)
+    views.setTextViewText(R.id.widget_value, if (refreshing) "Refreshing" else data.value)
+    views.setTextViewText(R.id.widget_subtitle, if (refreshing) "" else data.subtitle)
+    views.setImageViewBitmap(R.id.widget_bar, fillBitmap(context, if (refreshing) 0 else data.percent, wDp, hDp))
     views.setViewVisibility(R.id.widget_icon, if (refreshing) View.GONE else View.VISIBLE)
     views.setViewVisibility(R.id.widget_spinner, if (refreshing) View.VISIBLE else View.GONE)
 

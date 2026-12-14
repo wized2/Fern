@@ -6,15 +6,12 @@
     android:background="@drawable/widget_pill_bg"
     android:padding="6dp">
 
-    <ProgressBar
-        android:id="@+id/widget_progress"
-        style="?android:attr/progressBarStyleHorizontal"
+    <ImageView
+        android:id="@+id/widget_bar"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:indeterminate="false"
-        android:max="100"
-        android:progress="0"
-        android:progressDrawable="@drawable/widget_pill_progress" />
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
 
     <LinearLayout
         android:layout_width="match_parent"

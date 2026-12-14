@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fern_window_bg">#080B09</color>
-    <color name="fern_widget_bg">#3A2B26</color>
-    <color name="fern_widget_fill">#8C5A47</color>
-    <color name="fern_widget_text">#F7E3DA</color>
+    <color name="fern_widget_bg">#1E2B21</color>
+    <color name="fern_widget_fill">#2F6B42</color>
+    <color name="fern_widget_text">#D5ECD8</color>
 </resources>
