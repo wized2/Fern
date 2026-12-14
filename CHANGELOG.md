@@ -2,27 +2,30 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
-## Unreleased
+## 1.18.0
 
-**Added**
-* Sensors: tap a sensor for a live chart of its x, y and z values and an info card (maker, model, resolution, range, power, wake-up)
-* Tests is now a list with saved pass/fail marks and a Reset button. New free tests: flashlight, vibration pad (tap for a buzz, hold for continuous), volume buttons, multitouch, full-screen display colours, touch grid, backlight, light, proximity, accelerometer, gyroscope, compass, barometer, charging, speakers (left, right, both) and headset
-* Widgets redesigned: Material You pill widgets for Battery, RAM and the new Storage widget, with a fill that shows usage. Tap a widget to refresh it (with a short spinner), tap its icon to open Fern
-* About credits Lucide and Material Icons
-* Installed apps (More): every user and system app with search, filters, sorting and a detail sheet (package id, versions, SDKs, installer, dates, size, APK path, signing cert hash, permissions, App info shortcut). Needs the QUERY_ALL_PACKAGES permission, which Android grants at install with no prompt
-* More > Trends is now called History
-* Back from a sensor now returns to the sensor list instead of jumping to the More tab
-* Details has a Camera card for each camera (resolution, sensor size, pixel size, shutter and ISO ranges, flash, stabilization, video modes), read without any camera permission
-* Details has an Operating system card: Android version and codename, build, Treble, Mainline, dynamic partitions, seamless updates, verified boot, bootloader state, runtime, uptime and deep sleep
-* Details cards fold: tap a header to open or close it, and a one-line summary shows while it is closed. Processor and Memory stay open; the rest start folded
-* New Connectivity & features card (Wi-Fi, Bluetooth LE, NFC, UWB, GPS, USB host, fingerprint, face unlock, infrared, audio features)
-* The color palette picker has a Hex color box: type or paste a code like #1B7A3D and the palette follows
-* Display shows screen size, aspect ratio, supported refresh rates, HDR and wide color gamut
-* Tap CPU, RAM, thermal, storage or battery on Home to open a detail sheet with technical information and a session low, average and high
-* Tap the big number in Live trends to open the matching details; the Net tab opens network details with signal, link speed, band, Wi-Fi standard, IP address, SIM, roaming and more
-* *Copy summary* on every detail sheet puts the readings on the clipboard as plain text
-* The CPU details say where the load figure comes from (system counters, idle time per core or a clock-speed estimate)
-* No new cards on Home, and no location permission: Fern does not show the Wi-Fi name
+A big one: Fern now explains what it measures. Tap almost anything for the technical details, and More has grown into a proper toolbox.
+
+**New**
+* **Details on tap.** Tap CPU, RAM, thermal, storage or battery on Home, or the big number in Live trends, for a live sheet with the technical readings and a session low, average and high. The Net tab opens network details: signal, link speed, band, Wi-Fi standard, IP address, SIM, roaming and more. Every sheet has *Copy summary*, and the CPU sheet says where its load figure comes from
+* **Installed apps** (More): every user and system app, with search, filters, sorting and a detail sheet (package id, versions, SDKs, installer, dates, size, APK path, signing certificate hash, permissions and an App info shortcut). It uses the `QUERY_ALL_PACKAGES` permission, which Android grants at install with no prompt. Nothing leaves your device
+* **Widgets, redesigned.** Material You pill widgets for Battery, RAM and the new Storage, plus a three-row Overview. The fill shows usage, they follow your wallpaper colours on Android 12 and later, and they turn into tiles when you resize them taller. Tap a widget to refresh it, tap its icon to open Fern. The widget picker has new light and dark previews
+* **Sensors** are live: tap one for a chart of its x, y and z values and an info card (maker, model, resolution, range, power, wake-up)
+* **Tests** is now a list with saved pass or fail marks and a Reset button. New free tests: flashlight, vibration pad, volume buttons, multitouch, full-screen display colours, touch grid, backlight, light, proximity, accelerometer, gyroscope, compass, barometer, charging, speakers (left, right, both) and headset
+* **Details has new cards**, all read without extra permissions: Camera (resolution, sensor and pixel size, shutter and ISO ranges, flash, stabilization, video modes), Operating system (Android version and codename, build, Treble, Mainline, dynamic partitions, seamless updates, verified boot, bootloader state, runtime, uptime and deep sleep) and Connectivity & features (Wi-Fi, Bluetooth LE, NFC, UWB, GPS, USB host, fingerprint, face unlock, infrared, audio features)
+* Display shows screen size, aspect ratio, supported refresh rates, HDR and wide colour gamut
+* The colour palette picker has a **Hex color** box: type or paste a code like `#1B7A3D` and the palette follows
+
+**Changed**
+* Details cards fold: tap a header to open or close it, and a one-line summary shows while it is closed. Processor and Memory stay open, the rest start folded
+* More > Trends is now called **History**
+* New Lucide icons for the bottom bar and the More menu. About credits Lucide and Material Icons
+
+**Fixed**
+* Back from a sensor returns to the sensor list instead of jumping to the More tab
+
+**Good to know**
+* Fern still has no internet permission and no location permission. It does not show your Wi-Fi name
 
 ## 1.17.3
 
