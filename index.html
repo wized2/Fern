@@ -45,7 +45,7 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "description": "Live Android system monitor with CPU, RAM, thermal, battery, storage, and active apps. Material 3, offline, no ads.",
         "downloadUrl": "https://github.com/wized2/Fern/releases/latest",
-        "softwareVersion": "1.8+",
+        "softwareVersion": "1.18.0",
         "author": { "@type": "Person", "name": "wized2", "url": "https://github.com/wized2" },
         "url": "https://get-fern.vercel.app/",
         "image": "https://get-fern.vercel.app/assets/home-light.png?v=20261203c",
@@ -55,7 +55,7 @@
           "https://get-fern.vercel.app/assets/details.png?v=20261203c"
         ],
         "privacyPolicy": "https://get-fern.vercel.app/privacy.html",
-        "featureList": "CPU gauge, RAM monitor, thermal status, battery temp, storage bar, active apps with per-app CPU and RAM via Shizuku, sort by CPU/RAM, Dynamic Island overlay, Material 3 color seeds, widgets"
+        "featureList": "CPU gauge, RAM monitor, thermal status, battery temp, storage bar, tap-for-details sheets, hardware details (camera, OS, connectivity), installed apps list, active apps with per-app CPU and RAM via Shizuku, sensor charts, hardware tests, Dynamic Island overlay, Material 3 color seeds, Battery RAM Storage and Overview widgets"
       },
       {
         "@type": "WebSite",
@@ -289,11 +289,11 @@
       <h2 class="section-title">What Fern tracks</h2>
       <p class="section-sub">Built for quick checks: live gauges on Home, hardware snapshot in Details, optional elevated access when you need more.</p>
       <div class="features">
-        <article class="card"><h3><span class="ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span>CPU &amp; RAM</h3><p>Live usage gauges, load estimates, memory used vs total, and trend sparklines.</p></article>
+        <article class="card"><h3><span class="ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span>CPU &amp; RAM</h3><p>Live usage gauges, load estimates, memory used vs total and a scrubbable trends chart. Tap any card for per-core clocks, swap and more.</p></article>
         <article class="card"><h3><span class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg></span>Thermal</h3><p>Battery temperature and thermal status. Advanced mode can read real zones via Shizuku or root.</p></article>
         <article class="card"><h3><span class="ic"><svg class="icon" viewBox="0 0 24 24"><rect width="16" height="10" x="4" y="6" rx="2"/><path d="M10 2h4"/></svg></span>Battery &amp; storage</h3><p>Charge level, temperature, and internal storage — clear bars, no clutter.</p></article>
         <article class="card"><h3><span class="ic"><svg class="icon" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span>Active apps</h3><p>Recently in the foreground. Optional Usage access; data stays on device.</p></article>
-        <article class="card"><h3><span class="ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg></span>More tools</h3><p>Tests, sensors, settings, notch island overlay, and About — one clean tab.</p></article>
+        <article class="card"><h3><span class="ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg></span>More tools</h3><p>Installed apps, live sensor charts, hardware tests, history, settings, notch island overlay and About, all in one tab.</p></article>
         <article class="card"><h3><span class="ic"><svg class="icon" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Private by design</h3><p>No internet permission for core monitoring. No tracking. Advanced mode only if you enable it.</p></article>
       </div>
     </section>

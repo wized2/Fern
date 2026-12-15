@@ -6,7 +6,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.filled.TrendingFlat
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -66,6 +73,8 @@ internal fun HomeTrendsCard(
     netLabel: String,
     refreshMs: Int,
     cpuEstimated: Boolean,
+    netName: String? = null,
+    onOpenDetails: (HomeMetric) -> Unit = {},
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
@@ -82,8 +91,8 @@ internal fun HomeTrendsCard(
     val accent by animateColorAsState(
         when (selected) {
             HomeMetric.Cpu -> cs.primary
-            HomeMetric.Ram -> cs.secondary
-            HomeMetric.Net -> cs.tertiary
+            HomeMetric.Ram -> cs.primary
+            HomeMetric.Net -> cs.primary
             HomeMetric.Battery -> cs.primary
         },
         animationSpec = tween(350),
@@ -115,7 +124,7 @@ internal fun HomeTrendsCard(
         idx != null -> ChartMath.ageLabel(ageSec)
         selected == HomeMetric.Cpu -> if (cpuEstimated) "Clock speed, not load (enable Shizuku for load)" else "Processor load"
         selected == HomeMetric.Ram -> "Memory in use"
-        selected == HomeMetric.Net -> netLabel
+        selected == HomeMetric.Net -> if (netName != null) "$netLabel · $netName" else netLabel
         else -> "Charge level"
     }
 
@@ -157,7 +166,15 @@ internal fun HomeTrendsCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .offset(x = (-6).dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onOpenDetails(selected) }
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .semantics { contentDescription = "${selected.label} details" }
+                ) {
                     Text(
                         fmt(shown),
                         style = MaterialTheme.typography.displaySmall,
@@ -173,6 +190,7 @@ internal fun HomeTrendsCard(
                     )
                 }
                 if (idx == null && n >= 6) DirectionChip(direction)
+                DetailChevron()
             }
 
             TrendChart(
@@ -251,18 +269,22 @@ private fun MetricPills(selected: HomeMetric, onSelect: (HomeMetric) -> Unit) {
 @Composable
 private fun DirectionChip(direction: TrendDirection) {
     val cs = MaterialTheme.colorScheme
-    val (text, tint) = when (direction) {
-        TrendDirection.Rising -> "↑ Rising" to cs.tertiary
-        TrendDirection.Falling -> "↓ Falling" to cs.secondary
-        TrendDirection.Steady -> "→ Steady" to cs.onSurfaceVariant
+    val (text, icon) = when (direction) {
+        TrendDirection.Rising -> "Rising" to Icons.AutoMirrored.Filled.TrendingUp
+        TrendDirection.Falling -> "Falling" to Icons.AutoMirrored.Filled.TrendingDown
+        TrendDirection.Steady -> "Steady" to Icons.AutoMirrored.Filled.TrendingFlat
     }
+    val tint = if (direction == TrendDirection.Steady) cs.onSurfaceVariant else cs.primary
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(tint.copy(alpha = 0.14f))
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = tint, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+            Text(text, style = MaterialTheme.typography.labelLarge, color = tint, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

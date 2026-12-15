@@ -24,7 +24,7 @@
   <main>
     <p><a href="/">← Fern</a></p>
     <h1>Privacy Policy</h1>
-    <p>Last updated: 3 November 2026 · App: <strong>Fern</strong> (com.endroid.fern)</p>
+    <p>Last updated: 14 December 2026 · App: <strong>Fern</strong> (com.endroid.fern)</p>
 
     <div class="card">
       <h2>Summary</h2>
@@ -34,6 +34,8 @@
     <h2>Data Fern accesses on the device</h2>
     <ul>
       <li>System metrics (CPU, memory, storage, battery, network counters, thermal where available)</li>
+      <li>The list of installed apps (name, version, size, signing certificate and permissions), shown on the Installed apps screen. This uses the <code>QUERY_ALL_PACKAGES</code> permission and is never sent anywhere</li>
+      <li>Hardware information such as sensors, cameras and operating system details, read from Android without any permission</li>
       <li>Optional: list of running apps and approximate resource use when you enable advanced features</li>
       <li>Optional: display-over-other-apps for the floating island overlay</li>
       <li>Optional: Shizuku or root only if you explicitly enable advanced mode</li>
@@ -43,7 +45,7 @@
     <p>Fern does not collect personal information for advertising or analytics. Fern does not sell data. If you download the app from Google Play or GitHub, those platforms process download/update traffic under their own policies.</p>
 
     <h2>Internet</h2>
-    <p>Core monitoring works offline. Optional update checks may contact GitHub Releases or Play to see if a new version exists. No telemetry batch is sent by Fern itself.</p>
+    <p>Fern has no internet permission and works fully offline. It does not check for updates or send anything by itself. Updates come from the store or release page you installed it from.</p>
 
     <h2>Children</h2>
     <p>Fern is a general utility, not directed at children under 13.</p>

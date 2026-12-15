@@ -82,6 +82,9 @@ internal fun HomeContent(
     val homePrefs = remember { com.endroid.fern.data.Prefs(appCtx) }
     val showTrends = remember { homePrefs.showTrends }
     val showStats = remember { homePrefs.showSessionStats }
+    // Which card's detail sheet is open.
+    var detail by remember { mutableStateOf<DetailKind?>(null) }
+    Box(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -153,13 +156,15 @@ internal fun HomeContent(
                 s.cpuPercent,
                 cpuSub,
                 Modifier.weight(1f),
-                alert = s.cpuAvailable
+                alert = s.cpuAvailable,
+                onClick = { detail = DetailKind.Cpu }
             )
             Gauge(
                 "RAM",
                 s.ramPercent,
                 "${formatMb(s.ramUsedMb)} / ${formatMb(s.ramTotalMb)}",
-                Modifier.weight(1f)
+                Modifier.weight(1f),
+                onClick = { detail = DetailKind.Ram }
             )
         }
         }
@@ -173,6 +178,15 @@ internal fun HomeContent(
                     netLabel = s.networkLabel,
                     refreshMs = refreshMs,
                     cpuEstimated = !s.cpuAvailable,
+                    netName = s.networkName,
+                    onOpenDetails = { m ->
+                        detail = when (m) {
+                            HomeMetric.Cpu -> DetailKind.Cpu
+                            HomeMetric.Ram -> DetailKind.Ram
+                            HomeMetric.Net -> DetailKind.Network
+                            HomeMetric.Battery -> DetailKind.Battery
+                        }
+                    },
                     compact = compact
                 )
             }
@@ -197,7 +211,8 @@ internal fun HomeContent(
             tempC = s.batteryTempC,
             thermalLabel = s.thermalLabel,
             advancedTempC = advancedSnapshot.maxTempC,
-            advancedEnabled = advancedMode && elevatedStatus.backend != ElevatedBackend.None
+            advancedEnabled = advancedMode && elevatedStatus.backend != ElevatedBackend.None,
+            onClick = { detail = DetailKind.Thermal }
         )
         }
         Reveal(4) {
@@ -206,7 +221,8 @@ internal fun HomeContent(
             "Storage",
             s.storagePercent,
             String.format("%.1f / %.1f GB", s.storageUsedGb, s.storageTotalGb),
-            warn = 1
+            warn = 1,
+            onClick = { detail = DetailKind.Storage }
         )
         }
         Reveal(5) {
@@ -230,9 +246,30 @@ internal fun HomeContent(
                 }
                 s.batteryTempC?.let { append(" · "); append(TempUnit.fmt(it)) }
             },
-            warn = if (s.batteryCharging) 0 else 2
+            warn = if (s.batteryCharging) 0 else 2,
+            onClick = { detail = DetailKind.Battery }
         )
         }
+    }
+    val snap = s
+    val open = detail
+    if (snap != null && open != null) {
+        MetricDetailSheet(
+            kind = open,
+            s = snap,
+            history = when (open) {
+                DetailKind.Cpu -> cpuH
+                DetailKind.Ram -> ramH
+                DetailKind.Storage -> storageH
+                DetailKind.Battery -> batH
+                DetailKind.Network -> netH
+                DetailKind.Thermal -> emptyList()
+            },
+            advanced = advancedSnapshot,
+            advancedEnabled = advancedMode && elevatedStatus.backend != ElevatedBackend.None,
+            onDismiss = { detail = null }
+        )
+    }
     }
 }
 

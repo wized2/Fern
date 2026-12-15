@@ -1,1 +1,1 @@
-Sleek scrubbable live trends on Home; smarter Trends screen with hour-of-day, previous-period and charging speed; compact Home fixed; safer CSV export.
+Tap any Home card for live technical details. New Installed apps list, redesigned widgets, live sensor charts, hardware tests, and Camera, OS and Connectivity cards.

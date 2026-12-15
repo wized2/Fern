@@ -43,11 +43,16 @@ Package id: **`com.endroid.fern.beta`** (can sit next to the stable app).
 | Theme / seed colors | `app/.../ui/theme/` |
 | Sampling loop / prefs | `FernViewModel.kt`, `data/Prefs.kt` |
 | CPU / RAM / battery readouts | `monitor/SystemMetrics.kt` |
+| Tap-for-details sheets | `ui/MetricDetailSheet.kt`, `monitor/MetricDetailsReader.kt`, `monitor/DetailMath.kt` |
+| Details cards (camera, OS, features) | `ui/CameraSection.kt`, `ui/OsSection.kt`, `ui/FeaturesSection.kt` |
+| Installed apps | `ui/InstalledAppsScreen.kt`, `monitor/AppMath.kt` |
+| Sensors and tests | `ui/SensorsScreen.kt`, `ui/TestsScreen.kt`, `monitor/SensorMath.kt`, `monitor/TestMath.kt` |
 | **Pure parsers (easy tests)** | `monitor/MetricsParse.kt` |
 | History CSV | `monitor/HistoryExport.kt` |
 | Shizuku / root | `monitor/AdvancedAccess.kt`, `AdvancedMetrics.kt` |
 | Overlay island | `overlay/OverlayService.kt` |
-| Widgets | `widget/MetricWidgets.kt` |
+| Widgets | `widget/MetricWidgets.kt` (providers), `widget/WidgetPainter.kt` (drawing), `widget/WidgetMath.kt` (layout rules) |
+| Widget picker previews | `res/drawable-nodpi/` and `res/drawable-night-nodpi/` (`widget_preview_*.png`) |
 | Strings | `res/values/strings.xml` (+ `values-xx/`) |
 
 ## Tests
@@ -55,10 +60,10 @@ Package id: **`com.endroid.fern.beta`** (can sit next to the stable app).
 Prefer **pure functions** (no `Context`) so CI stays fast:
 
 ```text
-app/src/test/java/com/endroid/fern/SystemMetricsParseTest.kt
+app/src/test/java/com/endroid/fern/   (one *Test.kt per *Math / *Parse helper)
 ```
 
-Add cases next to `MetricsParse` / `HistoryExport` behavior.
+Add cases next to the helper you change, for example `DetailMathTest`, `WidgetMathTest` or `SystemMetricsParseTest`. CI runs them on every pull request, and a change that only touches Markdown, `assets/**` or `api/**` does not start CI.
 
 ## PR flow
 
