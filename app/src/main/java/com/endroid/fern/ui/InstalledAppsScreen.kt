@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -106,15 +107,23 @@ internal fun InstalledAppsContent() {
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // One line each; they scroll sideways on a narrow screen instead of wrapping a label like "Updated".
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             AppFilter.values().forEach { f ->
-                FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.title) })
+                FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.title, maxLines = 1, softWrap = false) })
             }
         }
-        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text("Sort", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AppSort.values().forEach { s ->
-                FilterChip(selected = sort == s, onClick = { sort = s }, label = { Text(s.title) })
+                FilterChip(selected = sort == s, onClick = { sort = s }, label = { Text(s.title, maxLines = 1, softWrap = false) })
             }
         }
         if (shown.isEmpty()) {
