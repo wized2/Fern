@@ -2,6 +2,10 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## Unreleased
+
+* Arabic translation (العربية), thanks to eg-program-01
+
 ## 1.18.0
 
 A big one: Fern now explains what it measures. Tap almost anything for the technical details, and More has grown into a proper toolbox.
