@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fern</string>
+    <string name="widget_battery_desc">Fern pil durumu. Yenilemek için dokunun.</string>
+    <string name="widget_ram_desc">Fern RAM kullanımı. Yenilemek için dokunun.</string>
+    <string name="widget_battery_title">Pil</string>
+    <string name="widget_ram_title">RAM</string>
+    <string name="widget_storage_title">Depolama</string>
+    <string name="widget_storage_desc">Fern depolama kullanımı. Yenilemek için dokunun.</string>
+    <string name="widget_overview_title">Genel bakış</string>
+    <string name="widget_overview_desc">Pil, RAM ve depolama bir arada. Yenilemek için dokunun.</string>
+    <string name="widget_open_fern">Fern\'i aç</string>
+
+    <string name="nav_home">Ana sayfa</string>
+    <string name="nav_details">Ayrıntılar</string>
+    <string name="nav_active_apps">Uygulamalar</string>
+    <string name="nav_more">Diğer</string>
+    <string name="back">Geri</string>
+
+    <string name="more_title">Diğer</string>
+    <string name="more_tests">Testler</string>
+    <string name="more_tests_sub">Cihaz testlerini çalıştırın</string>
+    <string name="more_settings">Ayarlar</string>
+    <string name="more_settings_sub">Tema, yenileme hızı, ekran</string>
+    <string name="more_sensors">Sensörler</string>
+    <string name="more_sensors_sub">Bu cihazda bulunan sensörler</string>
+
+    <string name="active_apps_title">Etkin uygulamalar</string>
+    <string name="active_apps_permission_title">Kullanım erişimi gerekli</string>
+    <string name="active_apps_permission_body">Fern, son zamanlarda hangi uygulamaların ön planda olduğunu gösterebilir. Veriler bu cihazda kalır ve asla dışarı çıkmaz. Bu sekmeyi etkinleştirmek için sistem ayarlarından Kullanım erişimi izni verin.</string>
+    <string name="active_apps_open_settings">Kullanım erişimini aç</string>
+    <string name="active_apps_window_15m">15 dk</string>
+    <string name="active_apps_window_1h">1 saat</string>
+    <string name="active_apps_window_24h">24 saat</string>
+    <string name="active_apps_system">Sistem uygulamaları</string>
+    <string name="active_apps_now">Şu anda etkin</string>
+    <string name="active_apps_footer">Android, uygulamaların diğer uygulamaların CPU veya RAM kullanımını görmesine izin vermez. Burada son zamanlarda etkin olan uygulamalar gösterilir.</string>
+    <string name="active_apps_empty">Bu zaman aralığında etkinlik yok</string>
+    <string name="active_apps_open_info">Uygulama bilgileri</string>
+    <string name="active_apps_used_ago">%1$s önce kullanıldı</string>
+    <string name="active_apps_fg_time">Ön planda: %1$s</string>
+
+    <string name="sensors_title">Sensörler</string>
+    <string name="sensors_count">%1$d sensör</string>
+    <string name="sensors_empty">Sensör bildirilmedi</string>
+    <string name="sensors_vendor">Üretici</string>
+    <string name="sensors_range">Maks. aralık</string>
+    <string name="sensors_resolution">Çözünürlük</string>
+    <string name="sensors_power">Güç</string>
+    <string name="loading_metrics">Sistem ölçümleri yükleniyor</string>
+    <string name="refresh_now">Şimdi yenile</string>
+    <string name="tile_overlay_label">Kayan istatistikler</string>
+    <string name="shortcut_details">Ayrıntılar</string>
+    <string name="shortcut_apps">Etkin uygulamalar</string>
+</resources>
