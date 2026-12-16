@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fern</string>
+    <string name="widget_battery_desc">حالة بطارية Fern. اضغط للتحديث.</string>
+    <string name="widget_ram_desc">استهلاك ذاكرة Fern. اضغط للتحديث.</string>
+    <string name="widget_battery_title">البطارية</string>
+    <string name="widget_ram_title">الذاكرة</string>
+    <string name="widget_storage_title">التخزين</string>
+    <string name="widget_storage_desc">استهلاك تخزين Fern. اضغط للتحديث.</string>
+    <string name="widget_overview_title">نظرة عامة</string>
+    <string name="widget_overview_desc">البطارية والذاكرة والتخزين معًا. اضغط للتحديث.</string>
+    <string name="widget_open_fern">فتح Fern</string>
+
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_details">التفاصيل</string>
+    <string name="nav_active_apps">التطبيقات</string>
+    <string name="nav_more">المزيد</string>
+    <string name="back">رجوع</string>
+
+    <string name="more_title">المزيد</string>
+    <string name="more_tests">الاختبارات</string>
+    <string name="more_tests_sub">تشغيل اختبارات الجهاز</string>
+    <string name="more_settings">الإعدادات</string>
+    <string name="more_settings_sub">المظهر ومعدل التحديث والشاشة</string>
+    <string name="more_sensors">المستشعرات</string>
+    <string name="more_sensors_sub">المستشعرات المتاحة على هذا الجهاز</string>
+
+    <string name="active_apps_title">التطبيقات النشطة</string>
+    <string name="active_apps_permission_title">مطلوب إذن الوصول إلى الاستخدام</string>
+    <string name="active_apps_permission_body">يستطيع Fern عرض التطبيقات التي كانت في المقدمة مؤخرًا. تبقى البيانات على هذا الجهاز ولا تغادره أبدًا. امنح إذن «الوصول إلى الاستخدام» من إعدادات النظام لتفعيل هذا التبويب.</string>
+    <string name="active_apps_open_settings">فتح الوصول إلى الاستخدام</string>
+    <string name="active_apps_window_15m">١٥ دقيقة</string>
+    <string name="active_apps_window_1h">ساعة واحدة</string>
+    <string name="active_apps_window_24h">٢٤ ساعة</string>
+    <string name="active_apps_system">تطبيقات النظام</string>
+    <string name="active_apps_now">نشط الآن</string>
+    <string name="active_apps_footer">أندرويد لا يسمح للتطبيقات برؤية استهلاك المعالج أو الذاكرة في تطبيقات أخرى. هذا يعرض التطبيقات التي كانت نشطة مؤخرًا.</string>
+    <string name="active_apps_empty">لا يوجد نشاط حديث في هذه المدة</string>
+    <string name="active_apps_open_info">معلومات التطبيق</string>
+    <string name="active_apps_used_ago">استُخدم قبل %1$s</string>
+    <string name="active_apps_fg_time">في المقدمة %1$s</string>
+
+    <string name="sensors_title">المستشعرات</string>
+    <string name="sensors_count">%1$d مستشعر</string>
+    <string name="sensors_empty">لم يتم الإبلاغ عن أي مستشعر</string>
+    <string name="sensors_vendor">الشركة المصنعة</string>
+    <string name="sensors_range">أقصى مدى</string>
+    <string name="sensors_resolution">الدقة</string>
+    <string name="sensors_power">الطاقة</string>
+    <string name="loading_metrics">جارٍ تحميل مؤشرات النظام</string>
+    <string name="refresh_now">تحديث الآن</string>
+    <string name="tile_overlay_label">إحصاءات عائمة</string>
+    <string name="shortcut_details">التفاصيل</string>
+    <string name="shortcut_apps">التطبيقات النشطة</string>
+</resources>
