@@ -1,0 +1,1 @@
+New: Arabic and Turkish translations, so Fern now speaks seven languages. More unit tests. Nothing else changed from 1.18.0.

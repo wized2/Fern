@@ -2,9 +2,20 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
-## Unreleased
+## 1.18.1
 
-* Arabic translation (العربية), thanks to eg-program-01
+A small release with two new languages and a stronger test suite. Thank you to everyone who contributed.
+
+**New**
+* **Arabic (العربية)** translation, with right-to-left layouts, by eg-program-01
+* **Turkish (Türkçe)** translation by alacran-8
+* Fern now ships in seven languages: English, Spanish, German, French, Brazilian Portuguese, Arabic and Turkish. Any string that is not translated yet appears in English
+
+**Improved**
+* More unit tests for the installed-apps list, widget sizing and the hardware tests, by ThanhNg224. They run on every pull request
+
+**Good to know**
+* Nothing else changed from 1.18.0: no new permissions, still no internet permission
 
 ## 1.18.0
 
