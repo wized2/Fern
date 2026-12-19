@@ -2,6 +2,10 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## Unreleased
+
+* **Language setting.** Settings has a new Language card: follow the system language or pick English, Spanish, German, French, Brazilian Portuguese, Arabic or Turkish. On Android 13 and later it also appears under Settings > Apps > Fern > Language, and both stay in sync. Only text that is already translated changes for now (navigation, Home labels, widgets and the new Language card); the other screens are still in English until they are translated
+
 ## 1.18.1
 
 A small release with two new languages and a stronger test suite. Thank you to everyone who contributed.

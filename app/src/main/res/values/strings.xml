@@ -52,4 +52,6 @@
     <string name="tile_overlay_label">Floating stats</string>
     <string name="shortcut_details">Details</string>
     <string name="shortcut_apps">Active apps</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System default</string>
 </resources>

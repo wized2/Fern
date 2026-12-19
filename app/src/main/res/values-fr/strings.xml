@@ -43,4 +43,6 @@
     <string name="tile_overlay_label">Stats flottantes</string>
     <string name="shortcut_details">Détails</string>
     <string name="shortcut_apps">Apps actives</string>
+    <string name="settings_language">Langue</string>
+    <string name="language_system">Par défaut du système</string>
 </resources>

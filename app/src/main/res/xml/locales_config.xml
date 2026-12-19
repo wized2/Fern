@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Languages Fern ships. Android 13+ lists these under Settings > Apps > Fern > Language.
+     Keep in step with AppLanguages.supported, the values-* folders and resourceConfigurations. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="es" />
+    <locale android:name="de" />
+    <locale android:name="fr" />
+    <locale android:name="pt-BR" />
+    <locale android:name="ar" />
+    <locale android:name="tr" />
+</locale-config>

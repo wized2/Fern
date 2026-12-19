@@ -21,6 +21,9 @@ Installed apps lists every app Android reports to Fern (the `QUERY_ALL_PACKAGES`
 ## A sensor or camera detail says "n/a"
 Fern only shows what the phone reports. Many devices leave out sensor power, camera sensor size or ISO ranges. Nothing needs a permission, so there is nothing to grant.
 
+## Changing the language changes only some text
+The language setting changes the text Fern has translated so far: navigation, Home labels, widgets and the Language card. Other screens are still in English. Translations are welcome: copy `res/strings.xml` from `values/` to `values-<code>/` and see the issue about translating the new screens.
+
 ## Readings stop when the screen is off
 Some vendors stop background work aggressively. Set Fern's battery usage to "Unrestricted" (wording varies by device) if you want continuous history.
 

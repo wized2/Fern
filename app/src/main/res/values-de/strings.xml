@@ -43,4 +43,6 @@
     <string name="tile_overlay_label">Schwebende Werte</string>
     <string name="shortcut_details">Details</string>
     <string name="shortcut_apps">Aktive Apps</string>
+    <string name="settings_language">Sprache</string>
+    <string name="language_system">Systemstandard</string>
 </resources>

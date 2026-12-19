@@ -5,7 +5,12 @@ import android.content.Context
 enum class ThemeMode { AUTO, LIGHT, DARK }
 
 class Prefs(context: Context) {
-    private val p = context.applicationContext.getSharedPreferences("fern", Context.MODE_PRIVATE)
+    companion object {
+        const val FILE = "fern"
+        const val KEY_LANGUAGE = "language"
+    }
+
+    private val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     var themeMode: ThemeMode
         get() = runCatching {

@@ -52,6 +52,7 @@ Package id: **`com.endroid.fern.beta`** (can sit next to the stable app).
 | Shizuku / root | `monitor/AdvancedAccess.kt`, `AdvancedMetrics.kt` |
 | Overlay island | `overlay/OverlayService.kt` |
 | Widgets | `widget/MetricWidgets.kt` (providers), `widget/WidgetPainter.kt` (drawing), `widget/WidgetMath.kt` (layout rules) |
+| App language (Settings > Language) | `data/AppLanguage.kt`, `ui/LanguageCard.kt`, `res/xml/locales_config.xml` |
 | Widget picker previews | `res/drawable-nodpi/` and `res/drawable-night-nodpi/` (`widget_preview_*.png`) |
 | Strings | `res/values/strings.xml` (+ `values-xx/`) |
 
