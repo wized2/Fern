@@ -3,6 +3,6 @@ contact_links:
   - name: Development setup
     url: https://github.com/wized2/Fern/blob/beta/docs/DEVELOPMENT.md
     about: Build, branches (beta vs main), and where to edit code
-  - name: Discussions (ideas)
-    url: https://github.com/wized2/Fern/issues
-    about: Prefer a Feature request issue for concrete ideas
+  - name: Ideas and feedback
+    url: https://github.com/wized2/Fern/issues/78
+    about: Open thread for feedback, questions and ideas that are not a bug or a specific feature

@@ -152,6 +152,10 @@ AI-assisted coding is welcome. You are responsible for what you submit, so revie
 
 Stable releases are promoted from `beta` to `main`. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems as described in [SECURITY.md](SECURITY.md).
 
+### Feedback and ideas
+
+Fern has no analytics and no internet permission, so your feedback is how it improves. Share what works, what confuses you and what you want next in the [Ideas and feedback thread](https://github.com/wized2/Fern/issues/78), or open a [bug report](https://github.com/wized2/Fern/issues/new?template=bug_report.md) or [feature request](https://github.com/wized2/Fern/issues/new?template=feature_request.md).
+
 ## Related
 
 **[Latch](https://github.com/wized2/Latch)** is a privacy-first, Tasker-style automation app on the same stack: local rules and optional Shizuku.
