@@ -52,4 +52,6 @@
     <string name="tile_overlay_label">إحصاءات عائمة</string>
     <string name="shortcut_details">التفاصيل</string>
     <string name="shortcut_apps">التطبيقات النشطة</string>
+    <string name="settings_language">اللغة</string>
+    <string name="language_system">افتراضي النظام</string>
 </resources>

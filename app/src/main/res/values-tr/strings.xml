@@ -52,4 +52,6 @@
     <string name="tile_overlay_label">Kayan istatistikler</string>
     <string name="shortcut_details">Ayrıntılar</string>
     <string name="shortcut_apps">Etkin uygulamalar</string>
+    <string name="settings_language">Dil</string>
+    <string name="language_system">Sistem varsayılanı</string>
 </resources>

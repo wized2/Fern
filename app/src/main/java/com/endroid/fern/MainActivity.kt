@@ -53,6 +53,10 @@ class MainActivity : ComponentActivity() {
         viewModel.refreshElevatedStatus()
     }
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.endroid.fern.data.AppLanguages.wrap(newBase))
+    }
+
     override fun onResume() {
         super.onResume()
         refreshWidgets()
