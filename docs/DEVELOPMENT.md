@@ -55,6 +55,9 @@ Package id: **`com.endroid.fern.beta`** (can sit next to the stable app).
 | Widget picker previews | `res/drawable-nodpi/` and `res/drawable-night-nodpi/` (`widget_preview_*.png`) |
 | Strings | `res/values/strings.xml` (+ `values-xx/`) |
 
+## Test builds (CI)
+Every pull request and every push to `beta` builds the beta flavor and uploads it as the `Fern-beta` artifact of that run (Actions tab, a GitHub login is needed to download). It installs as `com.endroid.fern.beta`, next to the real Fern. Pull requests get a debug-signed build; pushes to `beta` are signed with a separate beta key, so new builds update over old ones. `Fern-debug` is the stable debug build (`com.endroid.fern.debug`). Releases come only from `main` and carry only the stable `Fern-release.apk`.
+
 ## Tests
 
 Prefer **pure functions** (no `Context`) so CI stays fast:
