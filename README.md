@@ -154,7 +154,7 @@ Stable releases are promoted from `beta` to `main`. Please follow the [Code of C
 
 ### Feedback and ideas
 
-Fern has no analytics and no internet permission, so your feedback is how it improves. Share what works, what confuses you and what you want next in the [Ideas and feedback thread](https://github.com/wized2/Fern/issues/78), or open a [bug report](https://github.com/wized2/Fern/issues/new?template=bug_report.md) or [feature request](https://github.com/wized2/Fern/issues/new?template=feature_request.md).
+Fern has no analytics and no internet permission, so your feedback is how it improves. Share what works, what confuses you and what you want next in [Discussions](https://github.com/wized2/Fern/discussions) or the [Ideas and feedback thread](https://github.com/wized2/Fern/issues/78), or open a [bug report](https://github.com/wized2/Fern/issues/new?template=bug_report.md) or [feature request](https://github.com/wized2/Fern/issues/new?template=feature_request.md).
 
 ## Related
 
