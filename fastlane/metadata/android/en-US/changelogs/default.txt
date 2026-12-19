@@ -1,1 +1,1 @@
-Tap any Home card for live technical details. New Installed apps list, redesigned widgets, live sensor charts, hardware tests, and Camera, OS and Connectivity cards.
+New: Arabic and Turkish translations. More unit tests.

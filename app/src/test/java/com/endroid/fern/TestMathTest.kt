@@ -18,6 +18,17 @@ class TestMathTest {
         assertNull(TestMath.gridCell(1f, 1f, 0f, 1200f, 6, 12))
     }
 
+    @Test fun gridCellsAtSharedAndOuterEdges() {
+        fun cell(x: Float, y: Float) = TestMath.gridCell(x, y, 300f, 200f, 3, 2)
+        assertEquals(0, cell(0f, 0f))
+        assertEquals(0, cell(99.5f, 99.5f))
+        assertEquals(1, cell(100f, 99.5f))
+        assertEquals(3, cell(99.5f, 100f))
+        assertEquals(4, cell(100f, 100f))
+        assertNull(cell(0f, -0.5f))
+        assertNull(cell(0f, 200f))
+    }
+
     @Test fun gridRowsAreRoughlySquare() {
         assertEquals(13, TestMath.gridRows(720f, 1600f, 6))
         assertEquals(1, TestMath.gridRows(0f, 100f, 6))
@@ -29,6 +40,22 @@ class TestMathTest {
         assertTrue((0 until pcm.size step 2).any { pcm[it].toInt() != 0 })
         assertTrue((1 until pcm.size step 2).all { pcm[it].toInt() == 0 })
         assertEquals(0, pcm[0].toInt())
+    }
+
+    @Test fun rightChannelToneKeepsItsPitchAtDifferentSampleRates() {
+        for (rate in listOf(8_000, 48_000)) {
+            val pcm = TestMath.tonePcm(1_000, 50, left = false, right = true, sampleRate = rate)
+            assertEquals(rate / 20 * 2, pcm.size)
+            assertTrue((0 until pcm.size step 2).all { pcm[it].toInt() == 0 })
+
+            // Sample one 1 kHz cycle 20 ms in, clear of both fades.
+            val start = rate / 50
+            val quarter = rate / 4_000
+            fun right(frame: Int) = pcm[frame * 2 + 1].toInt()
+            assertEquals(0, right(start))
+            assertTrue(right(start + quarter) > 0)
+            assertTrue(right(start + 3 * quarter) < 0)
+        }
     }
 
     @Test fun bearings() {

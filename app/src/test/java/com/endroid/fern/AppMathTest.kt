@@ -49,4 +49,44 @@ class AppMathTest {
         assertEquals("2.00 GB", AppMath.formatSize(2_000_000_000))
         assertEquals("4 apps, 3 user and 1 system", AppMath.summary(apps))
     }
+
+    @Test fun emptyInputHasNoApps() {
+        assertEquals(emptyList<AppEntry>(), AppMath.filterSort(emptyList(), AppFilter.All, AppSort.Name, ""))
+        assertEquals("0 apps, 0 user and 0 system", AppMath.summary(emptyList()))
+    }
+
+    @Test fun duplicateLabelsKeepBothPackagesInInputOrder() {
+        val first = app("Notes", "com.z.notes")
+        val second = app("Notes", "com.a.notes")
+        val other = app("Calendar", "com.calendar")
+        val result = AppMath.filterSort(listOf(first, other, second), AppFilter.All, AppSort.Name, "")
+        assertEquals(listOf(other, first, second), result)
+    }
+
+    @Test fun searchTreatsSymbolsLiterallyAndIgnoresCase() {
+        val plus = app("Reader+", "com.example.reader_pro")
+        val plain = app("Reader", "com.example.readerxpro")
+        val readers = listOf(plain, plus)
+        assertEquals(listOf(plus), AppMath.filterSort(readers, AppFilter.All, AppSort.Name, " READER+ "))
+        assertEquals(listOf(plus), AppMath.filterSort(readers, AppFilter.All, AppSort.Name, ".READER_PRO"))
+    }
+
+    @Test fun numericSortsPreserveInputOrderForTies() {
+        val first = app("Zeta", "com.z", size = 10, inst = 2, upd = 3)
+        val second = app("Alpha", "com.a", size = 10, inst = 2, upd = 3)
+        val smaller = app("Beta", "com.b", size = 5, inst = 1, upd = 1)
+        for (sort in listOf(AppSort.Size, AppSort.Installed, AppSort.Updated)) {
+            val result = AppMath.filterSort(listOf(first, smaller, second), AppFilter.All, sort, "")
+            assertEquals(sort.name, listOf(first, second, smaller), result)
+        }
+    }
+
+    @Test fun sizesSwitchAtDecimalBoundaries() {
+        assertEquals("0 B", AppMath.formatSize(0))
+        assertEquals("1 KB", AppMath.formatSize(1_000))
+        assertEquals("999 KB", AppMath.formatSize(999_000))
+        assertEquals("1.0 MB", AppMath.formatSize(1_000_000))
+        assertEquals("999.9 MB", AppMath.formatSize(999_900_000))
+        assertEquals("1.00 GB", AppMath.formatSize(1_000_000_000))
+    }
 }
