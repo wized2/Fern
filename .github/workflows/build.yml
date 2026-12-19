@@ -42,6 +42,8 @@ jobs:
       contents: write
     env:
       IS_RELEASE: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') }}
+      # Pushes to beta sign the beta APK (com.endroid.fern.beta) with the separate beta key.
+      IS_BETA_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/beta' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -88,14 +90,62 @@ jobs:
           echo "Keystore OK: $(wc -c < "$RUNNER_TEMP/release.jks") bytes"
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
+      # Beta key: a different key from the release key, so a beta build can never replace stable.
+      # Missing secrets only means a debug-signed beta build, never a failure.
+      - name: Decode beta keystore
+        id: betakeys
+        if: env.IS_BETA_PUSH == 'true'
+        env:
+          BETA_KEYSTORE_BASE64: ${{ secrets.BETA_KEYSTORE_BASE64 }}
+          BETA_STORE_PASSWORD: ${{ secrets.BETA_STORE_PASSWORD }}
+          BETA_KEY_PASSWORD: ${{ secrets.BETA_KEY_PASSWORD }}
+          BETA_KEY_ALIAS: ${{ secrets.BETA_KEY_ALIAS }}
+        run: |
+          if [ -z "${BETA_KEYSTORE_BASE64:-}" ] || [ -z "${BETA_STORE_PASSWORD:-}" ] \
+             || [ -z "${BETA_KEY_PASSWORD:-}" ] || [ -z "${BETA_KEY_ALIAS:-}" ]; then
+            echo "::warning::No beta signing secrets: the beta APK will be debug-signed."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$BETA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/beta.jks"
+          echo "Beta keystore OK: $(wc -c < "$RUNNER_TEMP/beta.jks") bytes"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
       - name: Unit tests and debug build
         run: ./gradlew testStableDebugUnitTest assembleStableDebug --stacktrace
 
-      - name: Build release (pull request, stable only)
+      - name: Build stable release (pull request or beta push)
         if: env.IS_RELEASE != 'true'
         run: ./gradlew assembleStableRelease --stacktrace
 
-      - name: Build release (stable and beta, signed)
+      # The beta flavor is com.endroid.fern.beta. Pull requests and forks get a debug-signed build;
+      # pushes to beta sign it with the beta key (the Gradle signing config reads RELEASE_* names).
+      - name: Build beta release (pull request or beta push)
+        if: env.IS_RELEASE != 'true'
+        env:
+          RELEASE_STORE_FILE: ${{ steps.betakeys.outputs.signed == 'true' && format('{0}/beta.jks', runner.temp) || '' }}
+          RELEASE_STORE_PASSWORD: ${{ steps.betakeys.outputs.signed == 'true' && secrets.BETA_STORE_PASSWORD || '' }}
+          RELEASE_KEY_ALIAS: ${{ steps.betakeys.outputs.signed == 'true' && secrets.BETA_KEY_ALIAS || '' }}
+          RELEASE_KEY_PASSWORD: ${{ steps.betakeys.outputs.signed == 'true' && secrets.BETA_KEY_PASSWORD || '' }}
+        run: ./gradlew assembleBetaRelease --stacktrace
+
+      - name: Verify beta signature
+        if: env.IS_BETA_PUSH == 'true' && steps.betakeys.outputs.signed == 'true'
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for apk in app/build/outputs/apk/beta/release/*.apk; do
+            "$BT/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/verify-beta.txt
+            grep -q 'Verified using v2 scheme.*true' /tmp/verify-beta.txt
+            if grep -qi 'CN=Android Debug' /tmp/verify-beta.txt; then
+              echo "::error::$apk is signed with the Android debug key"
+              exit 1
+            fi
+            grep -q 'CN=Fern Beta' /tmp/verify-beta.txt
+            "$BT/aapt2" dump badging "$apk" | grep "package: name='com.endroid.fern.beta'" > /dev/null
+          done
+
+      - name: Build release (stable, signed)
         if: env.IS_RELEASE == 'true'
         env:
           # Blank when there is no key (forks): Gradle then falls back to the debug key.
@@ -103,14 +153,14 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleStableRelease assembleBetaRelease --stacktrace
+        run: ./gradlew assembleStableRelease --stacktrace
 
       - name: Verify release signature
         if: env.IS_RELEASE == 'true' && steps.keys.outputs.signed == 'true'
         run: |
           set -euo pipefail
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for apk in app/build/outputs/apk/stable/release/*.apk app/build/outputs/apk/beta/release/*.apk; do
+          for apk in app/build/outputs/apk/stable/release/*.apk; do
             "$BT/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/verify.txt
             grep -q 'Verified using v2 scheme.*true' /tmp/verify.txt
             if grep -qi 'CN=Android Debug' /tmp/verify.txt; then
@@ -140,10 +190,18 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Fern-release
-          path: |
-            app/build/outputs/apk/stable/release/*.apk
-            app/build/outputs/apk/beta/release/*.apk
+          path: app/build/outputs/apk/stable/release/*.apk
           if-no-files-found: error
+
+      # Test builds of the beta flavor (com.endroid.fern.beta). Not attached to any release.
+      - name: Upload beta APK
+        if: env.IS_RELEASE != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fern-beta
+          path: app/build/outputs/apk/beta/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Keep R8 mapping files
         if: env.IS_RELEASE == 'true'
@@ -167,7 +225,6 @@ jobs:
         run: |
           mkdir -p release-assets
           cp app/build/outputs/apk/stable/release/*.apk release-assets/Fern-release.apk
-          cp app/build/outputs/apk/beta/release/*.apk release-assets/Fern-beta.apk
           ls -la release-assets/
 
       - name: Create GitHub Release (tag push)
