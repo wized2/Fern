@@ -1,13 +1,9 @@
-# Fern 1.18.1
+# Fern 1.18.2
 
-A small release with two new languages and a stronger test suite.
+You can now choose Fern's language.
 
 **New**
-- **Arabic (العربية)** translation, with right-to-left layouts, by eg-program-01.
-- **Turkish (Türkçe)** translation by alacran-8.
-- Fern now ships in seven languages: English, Spanish, German, French, Brazilian Portuguese, Arabic and Turkish.
+- **Language setting** under Settings > Language: follow the system language, or pick English, Spanish, German, French, Brazilian Portuguese, Arabic or Turkish. On Android 13 and later it also appears in Settings > Apps > Fern > Language. Only text that is already translated changes for now; the other screens stay in English until they are translated.
+- **Feedback and ideas:** GitHub Discussions are open, plus an Ideas and feedback thread for anything that is not a bug or a specific feature.
 
-**Improved**
-- More unit tests for the installed-apps list, widget sizing and the hardware tests, by ThanhNg224.
-
-Nothing else changed from 1.18.0. No new permissions, still no internet permission, no ads and no analytics.
+Nothing else changed. No new permissions, still no internet permission, no ads and no analytics.
