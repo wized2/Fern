@@ -1,0 +1,1 @@
+New: Settings > Language. Follow the system language or pick English, Spanish, German, French, Portuguese (Brazil), Arabic or Turkish. Only translated text changes for now. No new permissions.

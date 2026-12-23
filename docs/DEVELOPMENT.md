@@ -52,8 +52,12 @@ Package id: **`com.endroid.fern.beta`** (can sit next to the stable app).
 | Shizuku / root | `monitor/AdvancedAccess.kt`, `AdvancedMetrics.kt` |
 | Overlay island | `overlay/OverlayService.kt` |
 | Widgets | `widget/MetricWidgets.kt` (providers), `widget/WidgetPainter.kt` (drawing), `widget/WidgetMath.kt` (layout rules) |
+| App language (Settings > Language) | `data/AppLanguage.kt`, `ui/LanguageCard.kt`, `res/xml/locales_config.xml` |
 | Widget picker previews | `res/drawable-nodpi/` and `res/drawable-night-nodpi/` (`widget_preview_*.png`) |
 | Strings | `res/values/strings.xml` (+ `values-xx/`) |
+
+## Test builds (CI)
+Every pull request and every push to `beta` builds the beta flavor and uploads it as the `Fern-beta` artifact of that run (Actions tab, a GitHub login is needed to download). It installs as `com.endroid.fern.beta`, next to the real Fern. Pull requests get a debug-signed build; pushes to `beta` are signed with a separate beta key, so new builds update over old ones. `Fern-debug` is the stable debug build (`com.endroid.fern.debug`). Releases come only from `main` and carry only the stable `Fern-release.apk`.
 
 ## Tests
 

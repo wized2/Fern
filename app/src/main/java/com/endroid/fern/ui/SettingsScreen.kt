@@ -193,6 +193,8 @@ internal fun SettingsContent(
             }
         }
 
+        LanguageCard()
+
         var showColorPicker by remember { mutableStateOf(false) }
         val seedColor = Color(seedColorArgb)
         Card(

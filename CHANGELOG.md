@@ -2,6 +2,20 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.18.2
+
+You can now choose Fern's language.
+
+**New**
+* **Language setting.** Settings > Language: follow the system language, or pick English, Spanish, German, French, Brazilian Portuguese, Arabic (العربية) or Turkish (Türkçe). On Android 13 and later it also appears under Settings > Apps > Fern > Language, and both stay in sync. Only text that is already translated changes for now (navigation, Home labels, widgets and the Language card); the other screens stay in English until they are translated, and help is welcome (#64)
+* **Feedback and ideas.** GitHub Discussions are open, and there is an Ideas and feedback thread (#78) for anything that is not a bug or a specific feature
+
+**For contributors**
+* Pull requests and pushes to `beta` now build the beta flavor in CI as `com.endroid.fern.beta` (artifact `Fern-beta`). Releases still carry only the stable APK
+
+**Good to know**
+* No new permissions. Fern still has no internet permission
+
 ## 1.18.1
 
 A small release with two new languages and a stronger test suite. Thank you to everyone who contributed.

@@ -58,7 +58,7 @@ Most system monitors are full of ads or need root for the basics. Fern is a clea
 - **Details on tap, in Live trends:** tap the big number for the matching details; the Net tab shows signal, link speed, band, Wi-Fi standard, IP, SIM and roaming
 - **Home-screen widgets:** Battery, RAM, Storage and a three-row Overview. Material You pills that follow your wallpaper and become tiles when resized taller; tap to refresh
 - **Sensors and tests:** a live chart for every sensor and a saved list of hardware tests (touch, display, audio, sensors and more), tucked under *More* so Home stays clean
-- **Languages:** English, Spanish, German, French, Brazilian Portuguese, Arabic and Turkish. Missing strings fall back to English
+- **Languages:** English, Spanish, German, French, Brazilian Portuguese, Arabic and Turkish. Follow the system language or pick one under *Settings > Language*. Screens that are not translated yet stay in English
 
 **Private**
 - No account, no analytics, no ads, and nothing leaves your device
@@ -151,6 +151,10 @@ Good first pull requests: accessibility labels, empty states, unit tests, transl
 AI-assisted coding is welcome. You are responsible for what you submit, so review and test it before opening the pull request.
 
 Stable releases are promoted from `beta` to `main`. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems as described in [SECURITY.md](SECURITY.md).
+
+### Feedback and ideas
+
+Fern has no analytics and no internet permission, so your feedback is how it improves. Share what works, what confuses you and what you want next in [Discussions](https://github.com/wized2/Fern/discussions) or the [Ideas and feedback thread](https://github.com/wized2/Fern/issues/78), or open a [bug report](https://github.com/wized2/Fern/issues/new?template=bug_report.md) or [feature request](https://github.com/wized2/Fern/issues/new?template=feature_request.md).
 
 ## Related
 

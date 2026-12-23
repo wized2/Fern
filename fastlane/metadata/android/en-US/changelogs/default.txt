@@ -1,1 +1,1 @@
-New: Arabic and Turkish translations. More unit tests.
+New: Settings > Language. Follow the system language or choose one of seven languages.
