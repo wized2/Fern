@@ -1,1 +1,1 @@
-New: Settings > Language. Follow the system language or choose one of seven languages.
+New: export the app list, search sensors, long-press to copy a value. Better TalkBack support and more translated screens.

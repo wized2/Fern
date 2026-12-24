@@ -2,7 +2,9 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
-## Unreleased
+## 1.18.3
+
+Small improvements across the app.
 
 **New**
 * **Export the installed app list** as a CSV file from *Installed apps*. It follows the filter, sort and search you have on screen
