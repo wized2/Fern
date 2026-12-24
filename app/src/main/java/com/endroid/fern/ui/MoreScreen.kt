@@ -1,5 +1,8 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.res.stringResource
+import com.endroid.fern.R
+import androidx.compose.ui.semantics.Role
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,13 +57,13 @@ internal data class MoreItem(
 @Composable
 internal fun MoreContent(onOpen: (MoreSub) -> Unit) {
     val items = listOf(
-        MoreItem("Installed apps", "User and system apps, package ids, details", Icons.Rounded.Apps, MoreSub.Apps),
-        MoreItem("History", "Battery, RAM, temp history and alert log", Icons.Default.ShowChart, MoreSub.Trends),
-        MoreItem("Tests", "Run device tests", Icons.Default.Science, MoreSub.Tests),
-        MoreItem("Sensors", "Sensors available on this device", Icons.Default.Sensors, MoreSub.Sensors),
-        MoreItem("Settings", "Theme, refresh rate, screen", Icons.Default.Settings, MoreSub.Settings),
-        MoreItem("Additional", "Notch island · temp · RAM", Icons.Default.Layers, MoreSub.Additional),
-        MoreItem("About", "Version, license, source", Icons.Default.Info, MoreSub.About)
+        MoreItem(stringResource(R.string.more_apps), stringResource(R.string.more_apps_sub), Icons.Rounded.Apps, MoreSub.Apps),
+        MoreItem(stringResource(R.string.more_history), stringResource(R.string.more_history_sub), Icons.Default.ShowChart, MoreSub.Trends),
+        MoreItem(stringResource(R.string.more_tests), stringResource(R.string.more_tests_sub), Icons.Default.Science, MoreSub.Tests),
+        MoreItem(stringResource(R.string.more_sensors), stringResource(R.string.more_sensors_sub), Icons.Default.Sensors, MoreSub.Sensors),
+        MoreItem(stringResource(R.string.more_settings), stringResource(R.string.more_settings_sub), Icons.Default.Settings, MoreSub.Settings),
+        MoreItem(stringResource(R.string.more_additional), stringResource(R.string.more_additional_sub), Icons.Default.Layers, MoreSub.Additional),
+        MoreItem(stringResource(R.string.more_about), stringResource(R.string.more_about_sub), Icons.Default.Info, MoreSub.About)
     )
     Column(
         modifier = Modifier
@@ -70,13 +73,13 @@ internal fun MoreContent(onOpen: (MoreSub) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "More",
+            stringResource(R.string.more_title),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            "Tools and preferences",
+            stringResource(R.string.more_subtitle),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -94,7 +97,7 @@ internal fun MoreContent(onOpen: (MoreSub) -> Unit) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpen(item.sub) }
+                            .clickable(role = Role.Button) { onOpen(item.sub) }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -151,7 +154,7 @@ internal fun MoreContent(onOpen: (MoreSub) -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         Text(
-            "Offline · no ads · no accounts",
+            stringResource(R.string.more_footer),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.align(Alignment.CenterHorizontally)

@@ -1,5 +1,6 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.Role
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -99,7 +100,7 @@ internal fun AboutContent() {
                     "github.com/wized2/Fern",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable {
+                    modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Open in browser") {
                         runCatching {
                             ctx.startActivity(
                                 Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/wized2/Fern"))

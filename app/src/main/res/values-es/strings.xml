@@ -45,4 +45,37 @@
     <string name="shortcut_apps">Apps activas</string>
     <string name="settings_language">Idioma</string>
     <string name="language_system">Predeterminado del sistema</string>
+
+    <string name="more_subtitle">Herramientas y preferencias</string>
+    <string name="more_apps">Apps instaladas</string>
+    <string name="more_apps_sub">Apps de usuario y del sistema, paquetes, detalles</string>
+    <string name="more_history">Historial</string>
+    <string name="more_history_sub">Historial de batería, RAM, temperatura y alertas</string>
+    <string name="more_additional">Adicional</string>
+    <string name="more_additional_sub">Isla en el notch · temp. · RAM</string>
+    <string name="more_about">Acerca de</string>
+    <string name="more_about_sub">Versión, licencia, código fuente</string>
+    <string name="more_footer">Sin conexión · sin anuncios · sin cuentas</string>
+    <string name="apps_loading">Leyendo las apps instaladas</string>
+    <string name="apps_summary">%1$d apps: %2$d de usuario y %3$d del sistema</string>
+    <string name="apps_export">Exportar lista</string>
+    <string name="apps_export_chooser">Compartir lista de apps</string>
+    <string name="export_failed">No se pudo crear el archivo</string>
+    <string name="apps_search">Buscar apps</string>
+    <string name="apps_search_hint">Nombre o paquete</string>
+    <string name="apps_sort">Ordenar</string>
+    <string name="apps_none">Ninguna app coincide.</string>
+    <string name="apps_filter_user">Usuario</string>
+    <string name="apps_filter_system">Sistema</string>
+    <string name="apps_filter_all">Todas</string>
+    <string name="apps_filter_disabled">Desactivadas</string>
+    <string name="apps_sort_name">Nombre</string>
+    <string name="apps_sort_size">Tamaño</string>
+    <string name="apps_sort_installed">Instalación</string>
+    <string name="apps_sort_updated">Actualización</string>
+    <string name="sensors_tap">%1$d sensores. Toca uno para ver su gráfico en vivo.</string>
+    <string name="sensors_none_reported">Este dispositivo no informó ningún sensor.</string>
+    <string name="sensors_search">Buscar sensores</string>
+    <string name="sensors_search_hint">Tipo, modelo o fabricante</string>
+    <string name="sensors_none_match">Ningún sensor coincide.</string>
 </resources>

@@ -54,4 +54,37 @@
     <string name="shortcut_apps">Active apps</string>
     <string name="settings_language">Language</string>
     <string name="language_system">System default</string>
+
+    <string name="more_subtitle">Tools and preferences</string>
+    <string name="more_apps">Installed apps</string>
+    <string name="more_apps_sub">User and system apps, package ids, details</string>
+    <string name="more_history">History</string>
+    <string name="more_history_sub">Battery, RAM, temp history and alert log</string>
+    <string name="more_additional">Additional</string>
+    <string name="more_additional_sub">Notch island · temp · RAM</string>
+    <string name="more_about">About</string>
+    <string name="more_about_sub">Version, license, source</string>
+    <string name="more_footer">Offline · no ads · no accounts</string>
+    <string name="apps_loading">Reading installed apps</string>
+    <string name="apps_summary">%1$d apps, %2$d user and %3$d system</string>
+    <string name="apps_export">Export list</string>
+    <string name="apps_export_chooser">Share app list</string>
+    <string name="export_failed">Could not create the file</string>
+    <string name="apps_search">Search apps</string>
+    <string name="apps_search_hint">Name or package</string>
+    <string name="apps_sort">Sort</string>
+    <string name="apps_none">No apps match.</string>
+    <string name="apps_filter_user">User</string>
+    <string name="apps_filter_system">System</string>
+    <string name="apps_filter_all">All</string>
+    <string name="apps_filter_disabled">Disabled</string>
+    <string name="apps_sort_name">Name</string>
+    <string name="apps_sort_size">Size</string>
+    <string name="apps_sort_installed">Installed</string>
+    <string name="apps_sort_updated">Updated</string>
+    <string name="sensors_tap">%1$d sensors. Tap one for a live chart.</string>
+    <string name="sensors_none_reported">This device did not report any sensors.</string>
+    <string name="sensors_search">Search sensors</string>
+    <string name="sensors_search_hint">Type, model or maker</string>
+    <string name="sensors_none_match">No sensors match.</string>
 </resources>

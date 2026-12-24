@@ -2,6 +2,9 @@
 
 package com.endroid.fern.ui
 
+import androidx.compose.ui.res.stringResource
+import com.endroid.fern.R
+import androidx.compose.ui.semantics.Role
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -13,6 +16,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,11 +41,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,9 +62,26 @@ import com.endroid.fern.monitor.AppFilter
 import com.endroid.fern.monitor.AppMath
 import com.endroid.fern.monitor.AppSort
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Date
+
+private val AppFilter.label: Int
+    get() = when (this) {
+        AppFilter.User -> R.string.apps_filter_user
+        AppFilter.System -> R.string.apps_filter_system
+        AppFilter.All -> R.string.apps_filter_all
+        AppFilter.Disabled -> R.string.apps_filter_disabled
+    }
+
+private val AppSort.label: Int
+    get() = when (this) {
+        AppSort.Name -> R.string.apps_sort_name
+        AppSort.Size -> R.string.apps_sort_size
+        AppSort.Installed -> R.string.apps_sort_installed
+        AppSort.Updated -> R.string.apps_sort_updated
+    }
 
 private fun loadApps(pm: PackageManager): List<AppEntry> =
     pm.getInstalledPackages(0).mapNotNull { p ->
@@ -85,25 +108,39 @@ internal fun InstalledAppsContent() {
     var sort by remember { mutableStateOf(AppSort.Name) }
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<AppEntry?>(null) }
+    val scope = rememberCoroutineScope()
 
     val all = apps
     if (all == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Reading installed apps") }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.apps_loading)) }
         return
     }
     val shown = remember(all, filter, sort, query) { AppMath.filterSort(all, filter, sort, query) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) {
-        Text(
-            AppMath.summary(all),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.apps_summary, all.size, all.count { !it.system }, all.count { it.system }),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                enabled = shown.isNotEmpty(),
+                onClick = {
+                    scope.launch {
+                        val uri = withContext(Dispatchers.IO) { ShareFile.write(ctx, "fern-apps.csv", AppMath.csv(shown)) }
+                        if (uri != null) ShareFile.share(ctx, uri, "text/csv", "fern-apps.csv", ctx.getString(R.string.apps_export_chooser))
+                        else Toast.makeText(ctx, R.string.export_failed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            ) { Text(stringResource(R.string.apps_export)) }
+        }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Search apps") },
-            placeholder = { Text("Name or package") },
+            label = { Text(stringResource(R.string.apps_search)) },
+            placeholder = { Text(stringResource(R.string.apps_search_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
@@ -113,7 +150,7 @@ internal fun InstalledAppsContent() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AppFilter.values().forEach { f ->
-                FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.title, maxLines = 1, softWrap = false) })
+                FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(stringResource(f.label), maxLines = 1, softWrap = false) })
             }
         }
         Row(
@@ -121,14 +158,14 @@ internal fun InstalledAppsContent() {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Sort", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.apps_sort), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AppSort.values().forEach { s ->
-                FilterChip(selected = sort == s, onClick = { sort = s }, label = { Text(s.title, maxLines = 1, softWrap = false) })
+                FilterChip(selected = sort == s, onClick = { sort = s }, label = { Text(stringResource(s.label), maxLines = 1, softWrap = false) })
             }
         }
         if (shown.isEmpty()) {
             Text(
-                "No apps match.",
+                stringResource(R.string.apps_none),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 16.dp)
@@ -138,7 +175,7 @@ internal fun InstalledAppsContent() {
             items(shown, key = { it.pkg }) { a ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { open = a }.padding(vertical = 10.dp)
+                    modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Show details") { open = a }.padding(vertical = 10.dp)
                 ) {
                     AppIcon(a.pkg, 40)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

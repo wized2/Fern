@@ -47,12 +47,10 @@ class AppMathTest {
         assertEquals("999 B", AppMath.formatSize(999))
         assertEquals("1.5 MB", AppMath.formatSize(1_500_000))
         assertEquals("2.00 GB", AppMath.formatSize(2_000_000_000))
-        assertEquals("4 apps, 3 user and 1 system", AppMath.summary(apps))
     }
 
     @Test fun emptyInputHasNoApps() {
         assertEquals(emptyList<AppEntry>(), AppMath.filterSort(emptyList(), AppFilter.All, AppSort.Name, ""))
-        assertEquals("0 apps, 0 user and 0 system", AppMath.summary(emptyList()))
     }
 
     @Test fun duplicateLabelsKeepBothPackagesInInputOrder() {

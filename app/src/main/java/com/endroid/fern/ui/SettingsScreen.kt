@@ -1,5 +1,7 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -224,7 +226,7 @@ internal fun SettingsContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.large)
-                        .clickable { showColorPicker = true }
+                        .clickable(role = Role.Button, onClickLabel = "Change seed color") { showColorPicker = true }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -817,19 +819,23 @@ internal fun SeedColorPickerDialog(
                     modifier = Modifier.height(168.dp)
                 ) {
                     items(PresetSeedColors) { c ->
-                        val selected = (c.toArgb() and 0xFFFFFF) == (preview.toArgb() and 0xFFFFFF)
+                        val isPicked = (c.toArgb() and 0xFFFFFF) == (preview.toArgb() and 0xFFFFFF)
                         Box(
                             modifier = Modifier
                                 .aspectRatio(1f)
                                 .clip(CircleShape)
                                 .background(c)
                                 .border(
-                                    if (selected) 3.dp else 1.dp,
-                                    if (selected) MaterialTheme.colorScheme.primary
+                                    if (isPicked) 3.dp else 1.dp,
+                                    if (isPicked) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.outline,
                                     CircleShape
                                 )
-                                .clickable {
+                                .semantics {
+                                    contentDescription = "Preset color #%06X".format(c.toArgb() and 0xFFFFFF)
+                                    this.selected = isPicked
+                                }
+                                .clickable(role = Role.Button) {
                                     val hsv = FloatArray(3)
                                     android.graphics.Color.colorToHSV(c.toArgb(), hsv)
                                     hue = hsv[0]
@@ -842,18 +848,21 @@ internal fun SeedColorPickerDialog(
                 Text("Hue", style = MaterialTheme.typography.labelMedium)
                 Slider(
                     value = hue,
+                    modifier = Modifier.semantics { contentDescription = "Hue" },
                     onValueChange = { hue = it },
                     valueRange = 0f..360f
                 )
                 Text("Saturation", style = MaterialTheme.typography.labelMedium)
                 Slider(
                     value = sat,
+                    modifier = Modifier.semantics { contentDescription = "Saturation" },
                     onValueChange = { sat = it },
                     valueRange = 0.15f..1f
                 )
                 Text("Brightness", style = MaterialTheme.typography.labelMedium)
                 Slider(
                     value = value,
+                    modifier = Modifier.semantics { contentDescription = "Brightness" },
                     onValueChange = { value = it },
                     valueRange = 0.2f..1f
                 )
