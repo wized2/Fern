@@ -272,7 +272,7 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
                 scope.launch {
                     val uri = withContext(Dispatchers.IO) { ShareFile.write(context, "fern-history.csv", csv) }
                     if (uri != null) ShareFile.share(context, uri, "text/csv", "fern-history.csv", "Share history CSV")
-                    else android.widget.Toast.makeText(context, "Could not create the file", android.widget.Toast.LENGTH_SHORT).show()
+                    else android.widget.Toast.makeText(context, com.endroid.fern.R.string.export_failed, android.widget.Toast.LENGTH_SHORT).show()
                 }
             },
             modifier = Modifier.fillMaxWidth()

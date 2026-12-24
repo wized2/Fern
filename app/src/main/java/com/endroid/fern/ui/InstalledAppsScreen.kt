@@ -2,6 +2,8 @@
 
 package com.endroid.fern.ui
 
+import androidx.compose.ui.res.stringResource
+import com.endroid.fern.R
 import androidx.compose.ui.semantics.Role
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -65,6 +67,22 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Date
 
+private val AppFilter.label: Int
+    get() = when (this) {
+        AppFilter.User -> R.string.apps_filter_user
+        AppFilter.System -> R.string.apps_filter_system
+        AppFilter.All -> R.string.apps_filter_all
+        AppFilter.Disabled -> R.string.apps_filter_disabled
+    }
+
+private val AppSort.label: Int
+    get() = when (this) {
+        AppSort.Name -> R.string.apps_sort_name
+        AppSort.Size -> R.string.apps_sort_size
+        AppSort.Installed -> R.string.apps_sort_installed
+        AppSort.Updated -> R.string.apps_sort_updated
+    }
+
 private fun loadApps(pm: PackageManager): List<AppEntry> =
     pm.getInstalledPackages(0).mapNotNull { p ->
         val ai = p.applicationInfo ?: return@mapNotNull null
@@ -94,7 +112,7 @@ internal fun InstalledAppsContent() {
 
     val all = apps
     if (all == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Reading installed apps") }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.apps_loading)) }
         return
     }
     val shown = remember(all, filter, sort, query) { AppMath.filterSort(all, filter, sort, query) }
@@ -102,7 +120,7 @@ internal fun InstalledAppsContent() {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                AppMath.summary(all),
+                stringResource(R.string.apps_summary, all.size, all.count { !it.system }, all.count { it.system }),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
@@ -112,17 +130,17 @@ internal fun InstalledAppsContent() {
                 onClick = {
                     scope.launch {
                         val uri = withContext(Dispatchers.IO) { ShareFile.write(ctx, "fern-apps.csv", AppMath.csv(shown)) }
-                        if (uri != null) ShareFile.share(ctx, uri, "text/csv", "fern-apps.csv", "Share app list")
-                        else Toast.makeText(ctx, "Could not create the file", Toast.LENGTH_SHORT).show()
+                        if (uri != null) ShareFile.share(ctx, uri, "text/csv", "fern-apps.csv", ctx.getString(R.string.apps_export_chooser))
+                        else Toast.makeText(ctx, R.string.export_failed, Toast.LENGTH_SHORT).show()
                     }
                 }
-            ) { Text("Export list") }
+            ) { Text(stringResource(R.string.apps_export)) }
         }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Search apps") },
-            placeholder = { Text("Name or package") },
+            label = { Text(stringResource(R.string.apps_search)) },
+            placeholder = { Text(stringResource(R.string.apps_search_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
@@ -132,7 +150,7 @@ internal fun InstalledAppsContent() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AppFilter.values().forEach { f ->
-                FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.title, maxLines = 1, softWrap = false) })
+                FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(stringResource(f.label), maxLines = 1, softWrap = false) })
             }
         }
         Row(
@@ -140,14 +158,14 @@ internal fun InstalledAppsContent() {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Sort", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.apps_sort), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AppSort.values().forEach { s ->
-                FilterChip(selected = sort == s, onClick = { sort = s }, label = { Text(s.title, maxLines = 1, softWrap = false) })
+                FilterChip(selected = sort == s, onClick = { sort = s }, label = { Text(stringResource(s.label), maxLines = 1, softWrap = false) })
             }
         }
         if (shown.isEmpty()) {
             Text(
-                "No apps match.",
+                stringResource(R.string.apps_none),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 16.dp)

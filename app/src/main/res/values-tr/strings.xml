@@ -54,4 +54,37 @@
     <string name="shortcut_apps">Etkin uygulamalar</string>
     <string name="settings_language">Dil</string>
     <string name="language_system">Sistem varsayılanı</string>
+
+    <string name="more_subtitle">Araçlar ve tercihler</string>
+    <string name="more_apps">Yüklü uygulamalar</string>
+    <string name="more_apps_sub">Kullanıcı ve sistem uygulamaları, paket adları, ayrıntılar</string>
+    <string name="more_history">Geçmiş</string>
+    <string name="more_history_sub">Pil, RAM, sıcaklık geçmişi ve uyarı kaydı</string>
+    <string name="more_additional">Ek özellikler</string>
+    <string name="more_additional_sub">Çentik adası · sıcaklık · RAM</string>
+    <string name="more_about">Hakkında</string>
+    <string name="more_about_sub">Sürüm, lisans, kaynak kodu</string>
+    <string name="more_footer">Çevrimdışı · reklamsız · hesapsız</string>
+    <string name="apps_loading">Yüklü uygulamalar okunuyor</string>
+    <string name="apps_summary">%1$d uygulama: %2$d kullanıcı, %3$d sistem</string>
+    <string name="apps_export">Listeyi dışa aktar</string>
+    <string name="apps_export_chooser">Uygulama listesini paylaş</string>
+    <string name="export_failed">Dosya oluşturulamadı</string>
+    <string name="apps_search">Uygulama ara</string>
+    <string name="apps_search_hint">Ad veya paket</string>
+    <string name="apps_sort">Sırala</string>
+    <string name="apps_none">Eşleşen uygulama yok.</string>
+    <string name="apps_filter_user">Kullanıcı</string>
+    <string name="apps_filter_system">Sistem</string>
+    <string name="apps_filter_all">Tümü</string>
+    <string name="apps_filter_disabled">Devre dışı</string>
+    <string name="apps_sort_name">Ad</string>
+    <string name="apps_sort_size">Boyut</string>
+    <string name="apps_sort_installed">Kurulum</string>
+    <string name="apps_sort_updated">Güncelleme</string>
+    <string name="sensors_tap">%1$d sensör. Canlı grafik için birine dokunun.</string>
+    <string name="sensors_none_reported">Bu cihaz hiç sensör bildirmedi.</string>
+    <string name="sensors_search">Sensör ara</string>
+    <string name="sensors_search_hint">Tür, model veya üretici</string>
+    <string name="sensors_none_match">Eşleşen sensör yok.</string>
 </resources>

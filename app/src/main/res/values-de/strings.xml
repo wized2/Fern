@@ -45,4 +45,37 @@
     <string name="shortcut_apps">Aktive Apps</string>
     <string name="settings_language">Sprache</string>
     <string name="language_system">Systemstandard</string>
+
+    <string name="more_subtitle">Werkzeuge und Einstellungen</string>
+    <string name="more_apps">Installierte Apps</string>
+    <string name="more_apps_sub">Nutzer- und System-Apps, Paketnamen, Details</string>
+    <string name="more_history">Verlauf</string>
+    <string name="more_history_sub">Verlauf von Akku, RAM, Temperatur und Warnungen</string>
+    <string name="more_additional">Zusätzliches</string>
+    <string name="more_additional_sub">Notch-Insel · Temp. · RAM</string>
+    <string name="more_about">Über</string>
+    <string name="more_about_sub">Version, Lizenz, Quellcode</string>
+    <string name="more_footer">Offline · keine Werbung · keine Konten</string>
+    <string name="apps_loading">Installierte Apps werden gelesen</string>
+    <string name="apps_summary">%1$d Apps: %2$d Nutzer, %3$d System</string>
+    <string name="apps_export">Liste exportieren</string>
+    <string name="apps_export_chooser">App-Liste teilen</string>
+    <string name="export_failed">Datei konnte nicht erstellt werden</string>
+    <string name="apps_search">Apps suchen</string>
+    <string name="apps_search_hint">Name oder Paket</string>
+    <string name="apps_sort">Sortieren</string>
+    <string name="apps_none">Keine passenden Apps.</string>
+    <string name="apps_filter_user">Nutzer</string>
+    <string name="apps_filter_system">System</string>
+    <string name="apps_filter_all">Alle</string>
+    <string name="apps_filter_disabled">Deaktiviert</string>
+    <string name="apps_sort_name">Name</string>
+    <string name="apps_sort_size">Größe</string>
+    <string name="apps_sort_installed">Installiert</string>
+    <string name="apps_sort_updated">Aktualisiert</string>
+    <string name="sensors_tap">%1$d Sensoren. Für ein Live-Diagramm antippen.</string>
+    <string name="sensors_none_reported">Dieses Gerät meldet keine Sensoren.</string>
+    <string name="sensors_search">Sensoren suchen</string>
+    <string name="sensors_search_hint">Typ, Modell oder Hersteller</string>
+    <string name="sensors_none_match">Keine passenden Sensoren.</string>
 </resources>

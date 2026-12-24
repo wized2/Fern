@@ -1,5 +1,7 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.res.stringResource
+import com.endroid.fern.R
 import androidx.compose.ui.semantics.Role
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -74,15 +76,15 @@ internal fun SensorsContent(selected: Int?, onSelect: (Int?) -> Unit) {
             .padding(horizontal = 18.dp, vertical = 12.dp)
     ) {
         Text(
-            if (sensors.isEmpty()) "No sensors reported"
-            else "${sensors.size} sensors. Tap one for a live chart.",
+            if (sensors.isEmpty()) stringResource(R.string.sensors_empty)
+            else stringResource(R.string.sensors_tap, sensors.size),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 10.dp)
         )
         if (sensors.isEmpty()) {
             Text(
-                "This device did not report any sensors.",
+                stringResource(R.string.sensors_none_reported),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -91,14 +93,14 @@ internal fun SensorsContent(selected: Int?, onSelect: (Int?) -> Unit) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Search sensors") },
-            placeholder = { Text("Type, model or maker") },
+            label = { Text(stringResource(R.string.sensors_search)) },
+            placeholder = { Text(stringResource(R.string.sensors_search_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
         )
         if (shown.isEmpty()) {
             Text(
-                "No sensors match.",
+                stringResource(R.string.sensors_none_match),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

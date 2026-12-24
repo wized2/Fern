@@ -81,9 +81,4 @@ object AppMath {
             append(a.sizeBytes).append('\n')
         }
     }
-
-    fun summary(apps: List<AppEntry>): String {
-        val user = apps.count { !it.system }
-        return "${apps.size} apps, $user user and ${apps.size - user} system"
-    }
 }
