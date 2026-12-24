@@ -1,5 +1,8 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.Role
 import android.content.Intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -363,8 +366,8 @@ internal fun DetailSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
-                    .clickable { open = !open }
-                    .semantics { contentDescription = if (open) "Collapse $title" else "Expand $title" }
+                    .clickable(role = Role.Button, onClickLabel = if (open) "Collapse" else "Expand") { open = !open }
+                    .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
                     .padding(vertical = 8.dp)
             ) {
                 Icon(
@@ -379,7 +382,8 @@ internal fun DetailSection(
                         title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.semantics { heading() }
                     )
                     if (!open && !summary.isNullOrBlank()) {
                         Text(

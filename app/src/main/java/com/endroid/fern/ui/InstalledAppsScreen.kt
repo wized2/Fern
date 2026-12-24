@@ -2,6 +2,7 @@
 
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.Role
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -156,7 +157,7 @@ internal fun InstalledAppsContent() {
             items(shown, key = { it.pkg }) { a ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { open = a }.padding(vertical = 10.dp)
+                    modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Show details") { open = a }.padding(vertical = 10.dp)
                 ) {
                     AppIcon(a.pkg, 40)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

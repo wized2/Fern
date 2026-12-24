@@ -1,5 +1,6 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.Role
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -115,7 +116,7 @@ internal fun SensorsContent(selected: Int?, onSelect: (Int?) -> Unit) {
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelect(i) }
+                        .clickable(role = Role.Button, onClickLabel = "Open live chart") { onSelect(i) }
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                         Text(

@@ -1,5 +1,6 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.endroid.fern.R
@@ -141,7 +142,8 @@ internal fun Detail(title: String, content: @Composable () -> Unit) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() }
             )
             content()
         }
