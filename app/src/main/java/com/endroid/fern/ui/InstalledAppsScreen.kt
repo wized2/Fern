@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,11 +38,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +59,7 @@ import com.endroid.fern.monitor.AppFilter
 import com.endroid.fern.monitor.AppMath
 import com.endroid.fern.monitor.AppSort
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Date
@@ -85,6 +89,7 @@ internal fun InstalledAppsContent() {
     var sort by remember { mutableStateOf(AppSort.Name) }
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<AppEntry?>(null) }
+    val scope = rememberCoroutineScope()
 
     val all = apps
     if (all == null) {
@@ -94,11 +99,24 @@ internal fun InstalledAppsContent() {
     val shown = remember(all, filter, sort, query) { AppMath.filterSort(all, filter, sort, query) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) {
-        Text(
-            AppMath.summary(all),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                AppMath.summary(all),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                enabled = shown.isNotEmpty(),
+                onClick = {
+                    scope.launch {
+                        val uri = withContext(Dispatchers.IO) { ShareFile.write(ctx, "fern-apps.csv", AppMath.csv(shown)) }
+                        if (uri != null) ShareFile.share(ctx, uri, "text/csv", "fern-apps.csv", "Share app list")
+                        else Toast.makeText(ctx, "Could not create the file", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            ) { Text("Export list") }
+        }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
