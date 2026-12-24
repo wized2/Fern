@@ -1,5 +1,6 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.endroid.fern.R
@@ -141,7 +142,8 @@ internal fun Detail(title: String, content: @Composable () -> Unit) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() }
             )
             content()
         }
@@ -151,10 +153,10 @@ internal fun Detail(title: String, content: @Composable () -> Unit) {
 @Composable
 internal fun Line(k: String, v: String) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().copyOnLongPress(k, v),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(k, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(v, fontWeight = FontWeight.Medium)
+        Text(k, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
+        Text(v, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
     }
 }

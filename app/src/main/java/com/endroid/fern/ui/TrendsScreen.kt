@@ -1,5 +1,7 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -410,8 +412,11 @@ private fun HistoryChart(
     val pad = ((hi - lo) * 0.15f).coerceAtLeast(1f)
     val bottom = lo - pad
     val top = hi + pad
+    val spoken = if (values.isEmpty()) "History chart, nothing recorded"
+    else "History chart, lowest ${fmt(values.min())}, highest ${fmt(values.max())}, latest ${fmt(values.last())}"
     Box(
         modifier = Modifier
+            .semantics { contentDescription = spoken }
             .fillMaxWidth()
             .height(170.dp)
             .clip(RoundedCornerShape(20.dp))
@@ -532,10 +537,14 @@ private fun HourBars(values: List<Float?>, highlight: Int) {
     val accent = cs.primary
     val faint = accent.copy(alpha = 0.32f)
     val maxV = (values.filterNotNull().maxOrNull() ?: 1f).coerceAtLeast(0.001f)
+    val busiest = values.indices.filter { values[it] != null }.maxByOrNull { values[it] ?: 0f }
+    val spoken = if (busiest == null) "Hourly chart, nothing recorded"
+    else "Hourly chart, highest at %02d:00".format(busiest)
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(64.dp)
+            .semantics { contentDescription = spoken }
     ) {
         val slot = size.width / 24f
         val gap = slot * 0.22f

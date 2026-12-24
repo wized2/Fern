@@ -54,4 +54,37 @@
     <string name="shortcut_apps">التطبيقات النشطة</string>
     <string name="settings_language">اللغة</string>
     <string name="language_system">افتراضي النظام</string>
+
+    <string name="more_subtitle">الأدوات والتفضيلات</string>
+    <string name="more_apps">التطبيقات المثبتة</string>
+    <string name="more_apps_sub">تطبيقات المستخدم والنظام وأسماء الحزم والتفاصيل</string>
+    <string name="more_history">السجل</string>
+    <string name="more_history_sub">سجل البطارية والذاكرة والحرارة والتنبيهات</string>
+    <string name="more_additional">إضافات</string>
+    <string name="more_additional_sub">جزيرة النوتش · الحرارة · الذاكرة</string>
+    <string name="more_about">حول</string>
+    <string name="more_about_sub">الإصدار والترخيص والشيفرة المصدرية</string>
+    <string name="more_footer">بلا إنترنت · بلا إعلانات · بلا حسابات</string>
+    <string name="apps_loading">جارٍ قراءة التطبيقات المثبتة</string>
+    <string name="apps_summary">التطبيقات: %1$d، المستخدم: %2$d، النظام: %3$d</string>
+    <string name="apps_export">تصدير القائمة</string>
+    <string name="apps_export_chooser">مشاركة قائمة التطبيقات</string>
+    <string name="export_failed">تعذر إنشاء الملف</string>
+    <string name="apps_search">البحث في التطبيقات</string>
+    <string name="apps_search_hint">الاسم أو الحزمة</string>
+    <string name="apps_sort">الترتيب</string>
+    <string name="apps_none">لا توجد تطبيقات مطابقة.</string>
+    <string name="apps_filter_user">المستخدم</string>
+    <string name="apps_filter_system">النظام</string>
+    <string name="apps_filter_all">الكل</string>
+    <string name="apps_filter_disabled">المعطلة</string>
+    <string name="apps_sort_name">الاسم</string>
+    <string name="apps_sort_size">الحجم</string>
+    <string name="apps_sort_installed">التثبيت</string>
+    <string name="apps_sort_updated">التحديث</string>
+    <string name="sensors_tap">المستشعرات: %1$d. اضغط على أحدها لعرض مخطط مباشر.</string>
+    <string name="sensors_none_reported">لم يُبلغ هذا الجهاز عن أي مستشعرات.</string>
+    <string name="sensors_search">البحث في المستشعرات</string>
+    <string name="sensors_search_hint">النوع أو الطراز أو الشركة المصنعة</string>
+    <string name="sensors_none_match">لا توجد مستشعرات مطابقة.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.Role
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -217,7 +218,7 @@ internal fun TestsContent(selected: String? = null, onSelect: (String?) -> Unit 
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .then(if (ok) Modifier.clickable { onSelect(t.id) } else Modifier.alpha(0.5f))
+                                    .then(if (ok) Modifier.clickable(role = Role.Button) { onSelect(t.id) } else Modifier.alpha(0.5f))
                                     .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
                                 Icon(t.icon, null, tint = MaterialTheme.colorScheme.primary)

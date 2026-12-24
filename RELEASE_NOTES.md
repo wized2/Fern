@@ -1,9 +1,15 @@
-# Fern 1.18.2
+# Fern 1.18.3
 
-You can now choose Fern's language.
+Small improvements across the app.
 
 **New**
-- **Language setting** under Settings > Language: follow the system language, or pick English, Spanish, German, French, Brazilian Portuguese, Arabic or Turkish. On Android 13 and later it also appears in Settings > Apps > Fern > Language. Only text that is already translated changes for now; the other screens stay in English until they are translated.
-- **Feedback and ideas:** GitHub Discussions are open, plus an Ideas and feedback thread for anything that is not a bug or a specific feature.
+- **Export the installed app list** as a CSV file from *Installed apps*. It follows the search, filter and sort on screen.
+- **Search sensors** by type, model or maker.
+- **Long-press any spec row** to copy its value.
 
-Nothing else changed. No new permissions, still no internet permission, no ads and no analytics.
+**Improved**
+- History CSV export now shares a real `.csv` file.
+- TalkBack: chart summaries, tappable rows announced as buttons, section headings and named colour presets.
+- *More*, *Installed apps* and the sensor list are translated into Spanish, German, French, Brazilian Portuguese, Arabic and Turkish.
+
+No new permissions, still no internet permission, no ads and no analytics.

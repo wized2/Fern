@@ -1,5 +1,8 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.res.stringResource
+import com.endroid.fern.R
+import androidx.compose.ui.semantics.Role
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -29,18 +32,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -61,31 +64,52 @@ internal fun SensorsContent(selected: Int?, onSelect: (Int?) -> Unit) {
         return
     }
 
+    var query by rememberSaveable { mutableStateOf("") }
+    // Keep each sensor's index in the full list: the selection is stored as that index.
+    val shown = remember(sensors, query) {
+        sensors.withIndex().filter { (_, s) -> SensorMath.matches(query, sensorTypeLabel(s.type), s.name, s.vendor) }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 18.dp, vertical = 12.dp)
     ) {
         Text(
-            if (sensors.isEmpty()) "No sensors reported"
-            else "${sensors.size} sensors. Tap one for a live chart.",
+            if (sensors.isEmpty()) stringResource(R.string.sensors_empty)
+            else stringResource(R.string.sensors_tap, sensors.size),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 10.dp)
         )
         if (sensors.isEmpty()) {
             Text(
-                "This device did not report any sensors.",
+                stringResource(R.string.sensors_none_reported),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             return
         }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.sensors_search)) },
+            placeholder = { Text(stringResource(R.string.sensors_search_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+        )
+        if (shown.isEmpty()) {
+            Text(
+                stringResource(R.string.sensors_none_match),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            itemsIndexed(sensors, key = { i, it -> "$i|${it.name}|${it.type}|${it.vendor}" }) { i, sensor ->
+            items(shown, key = { (i, s) -> "$i|${s.name}|${s.type}|${s.vendor}" }) { (i, sensor) ->
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -94,7 +118,7 @@ internal fun SensorsContent(selected: Int?, onSelect: (Int?) -> Unit) {
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelect(i) }
+                        .clickable(role = Role.Button, onClickLabel = "Open live chart") { onSelect(i) }
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                         Text(

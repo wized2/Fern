@@ -45,4 +45,37 @@
     <string name="shortcut_apps">Apps actives</string>
     <string name="settings_language">Langue</string>
     <string name="language_system">Par défaut du système</string>
+
+    <string name="more_subtitle">Outils et préférences</string>
+    <string name="more_apps">Applis installées</string>
+    <string name="more_apps_sub">Applis utilisateur et système, paquets, détails</string>
+    <string name="more_history">Historique</string>
+    <string name="more_history_sub">Historique batterie, RAM, température et alertes</string>
+    <string name="more_additional">Compléments</string>
+    <string name="more_additional_sub">Îlot d’encoche · temp. · RAM</string>
+    <string name="more_about">À propos</string>
+    <string name="more_about_sub">Version, licence, code source</string>
+    <string name="more_footer">Hors ligne · sans pub · sans compte</string>
+    <string name="apps_loading">Lecture des applis installées</string>
+    <string name="apps_summary">%1$d applis : %2$d utilisateur, %3$d système</string>
+    <string name="apps_export">Exporter la liste</string>
+    <string name="apps_export_chooser">Partager la liste des applis</string>
+    <string name="export_failed">Impossible de créer le fichier</string>
+    <string name="apps_search">Rechercher des applis</string>
+    <string name="apps_search_hint">Nom ou paquet</string>
+    <string name="apps_sort">Trier</string>
+    <string name="apps_none">Aucune appli ne correspond.</string>
+    <string name="apps_filter_user">Utilisateur</string>
+    <string name="apps_filter_system">Système</string>
+    <string name="apps_filter_all">Toutes</string>
+    <string name="apps_filter_disabled">Désactivées</string>
+    <string name="apps_sort_name">Nom</string>
+    <string name="apps_sort_size">Taille</string>
+    <string name="apps_sort_installed">Installation</string>
+    <string name="apps_sort_updated">Mise à jour</string>
+    <string name="sensors_tap">%1$d capteurs. Touchez-en un pour un graphique en direct.</string>
+    <string name="sensors_none_reported">Cet appareil ne signale aucun capteur.</string>
+    <string name="sensors_search">Rechercher des capteurs</string>
+    <string name="sensors_search_hint">Type, modèle ou fabricant</string>
+    <string name="sensors_none_match">Aucun capteur ne correspond.</string>
 </resources>

@@ -1,6 +1,12 @@
 package com.endroid.fern.ui
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.Role
 import android.content.Intent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -229,6 +235,7 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
         FeaturesSection(index = 7)
 
         val context = LocalContext.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
         OutlinedButton(
             onClick = {
                 val send = Intent(Intent.ACTION_SEND).apply {
@@ -262,12 +269,11 @@ internal fun DetailsContent(s: SystemSnapshot?, peakCpu: Float, peakRam: Float, 
         OutlinedButton(
             onClick = {
                 val csv = onShareHistoryCsv()
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/csv"
-                    putExtra(Intent.EXTRA_TEXT, csv)
-                    putExtra(Intent.EXTRA_SUBJECT, "fern-history.csv")
+                scope.launch {
+                    val uri = withContext(Dispatchers.IO) { ShareFile.write(context, "fern-history.csv", csv) }
+                    if (uri != null) ShareFile.share(context, uri, "text/csv", "fern-history.csv", "Share history CSV")
+                    else android.widget.Toast.makeText(context, com.endroid.fern.R.string.export_failed, android.widget.Toast.LENGTH_SHORT).show()
                 }
-                context.startActivity(Intent.createChooser(send, "Share history CSV"))
             },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -360,8 +366,8 @@ internal fun DetailSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
-                    .clickable { open = !open }
-                    .semantics { contentDescription = if (open) "Collapse $title" else "Expand $title" }
+                    .clickable(role = Role.Button, onClickLabel = if (open) "Collapse" else "Expand") { open = !open }
+                    .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
                     .padding(vertical = 8.dp)
             ) {
                 Icon(
@@ -376,7 +382,8 @@ internal fun DetailSection(
                         title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.semantics { heading() }
                     )
                     if (!open && !summary.isNullOrBlank()) {
                         Text(
@@ -409,7 +416,7 @@ internal fun SpecRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
+            .copyOnLongPress(label, value.ifBlank { "—" })
             .padding(vertical = 3.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top

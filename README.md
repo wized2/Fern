@@ -4,6 +4,8 @@
 
 <h1 align="center">Fern</h1>
 
+<p align="center">English · <a href="README.es.md">Español</a></p>
+
 <p align="center">
   <b>A live system pulse for Android.</b><br/>
   CPU, RAM, battery, storage and network in a calm Material You app.<br/>
@@ -45,7 +47,7 @@ Most system monitors are full of ads or need root for the basics. Fern is a clea
 - **Details on tap:** tap any Home card for live technical readings and a session low, average and high, with a *Copy summary* button
 - **Hardware details:** foldable cards for processor, memory, display, cameras, operating system, connectivity and more
 - **Active apps:** process view, with per-app CPU and RAM when elevated access is on
-- **Installed apps:** every user and system app, with search, filters and a detail sheet (versions, SDKs, installer, size, signing certificate, permissions)
+- **Installed apps:** every user and system app, with search, filters, a detail sheet (versions, SDKs, installer, size, signing certificate, permissions) and CSV export of the list
 
 **Friendly by design**
 - **Insights:** a mood badge and plain-language notes ("Storage is almost full") instead of raw numbers
@@ -57,7 +59,8 @@ Most system monitors are full of ads or need root for the basics. Fern is a clea
 - **Overlay** (optional): a compact temperature and RAM readout over other apps, with a quick settings tile
 - **Details on tap, in Live trends:** tap the big number for the matching details; the Net tab shows signal, link speed, band, Wi-Fi standard, IP, SIM and roaming
 - **Home-screen widgets:** Battery, RAM, Storage and a three-row Overview. Material You pills that follow your wallpaper and become tiles when resized taller; tap to refresh
-- **Sensors and tests:** a live chart for every sensor and a saved list of hardware tests (touch, display, audio, sensors and more), tucked under *More* so Home stays clean
+- **Copy any value:** long-press a spec row to put its value on the clipboard
+- **Sensors and tests:** search your sensors, open a live chart for any of them, and keep a saved list of hardware tests (touch, display, audio, sensors and more), tucked under *More* so Home stays clean
 - **Languages:** English, Spanish, German, French, Brazilian Portuguese, Arabic and Turkish. Follow the system language or pick one under *Settings > Language*. Screens that are not translated yet stay in English
 
 **Private**

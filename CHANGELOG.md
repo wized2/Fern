@@ -2,6 +2,20 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.18.3
+
+Small improvements across the app.
+
+**New**
+* **Export the installed app list** as a CSV file from *Installed apps*. It follows the filter, sort and search you have on screen
+* **Search sensors** by type, model or maker
+* **Long-press any spec row** to copy its value
+
+**Improved**
+* History CSV export now shares a real `.csv` file instead of pasted text
+* TalkBack: charts have spoken summaries, tappable rows announce as buttons, section titles are headings, and colour presets have names (#4)
+* *More*, *Installed apps* and *Sensors* list screens are translated into all supported languages (#64)
+
 ## 1.18.2
 
 You can now choose Fern's language.

@@ -57,8 +57,28 @@ object AppMath {
         else -> "%.2f GB".format(java.util.Locale.US, bytes / 1_000_000_000.0)
     }
 
-    fun summary(apps: List<AppEntry>): String {
-        val user = apps.count { !it.system }
-        return "${apps.size} apps, $user user and ${apps.size - user} system"
+    /**
+     * One CSV field (RFC 4180): quoted when it holds a comma, quote or line break. A leading =, +, - or @
+     * gets an apostrophe so a spreadsheet does not run an app's label as a formula.
+     */
+    fun csvField(value: String): String {
+        val safe = if (value.isNotEmpty() && value[0] in "=+-@") "'$value" else value
+        return if (safe.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
+            "\"" + safe.replace("\"", "\"\"") + "\""
+        } else safe
+    }
+
+    fun csv(apps: List<AppEntry>): String = buildString {
+        appendLine("name,package,type,enabled,version,installed_ms,updated_ms,apk_bytes")
+        apps.forEach { a ->
+            append(csvField(a.label)).append(',')
+            append(csvField(a.pkg)).append(',')
+            append(if (a.system) "system" else "user").append(',')
+            append(a.enabled).append(',')
+            append(csvField(a.versionName)).append(',')
+            append(a.installTime).append(',')
+            append(a.updateTime).append(',')
+            append(a.sizeBytes).append('\n')
+        }
     }
 }

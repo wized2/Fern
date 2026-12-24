@@ -5,6 +5,12 @@ import android.hardware.Sensor
 /** Pure helpers behind the sensor detail screen. No Android services, so they run in JVM tests. */
 object SensorMath {
 
+    /** Case-insensitive search over a sensor's type label, model name and maker. */
+    fun matches(query: String, vararg fields: String?): Boolean {
+        val q = query.trim()
+        return q.isEmpty() || fields.any { it?.contains(q, ignoreCase = true) == true }
+    }
+
     /** Unit that the values of this sensor type are reported in; empty when the type has no plain unit. */
     fun unit(type: Int): String = when (type) {
         Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_LINEAR_ACCELERATION, Sensor.TYPE_GRAVITY,
