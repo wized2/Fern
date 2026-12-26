@@ -14,6 +14,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Color
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.toArgb
+import com.endroid.fern.ui.theme.DefaultSeedColor
+import com.endroid.fern.ui.theme.colorSchemeFromSeed
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -55,6 +59,7 @@ class OverlayService : Service() {
     private var tempTv: TextView? = null
     private var gapView: View? = null
     private var ramTv: TextView? = null
+    private var dotTv: TextView? = null
     private val handler = Handler(Looper.getMainLooper())
     private var workerThread: HandlerThread? = null
     private var worker: Handler? = null
@@ -212,7 +217,6 @@ class OverlayService : Service() {
     private fun screenWidth(): Int = resources.displayMetrics.widthPixels
 
     private fun makeLabel(): TextView = TextView(this).apply {
-        setTextColor(Color.parseColor("#E8F5E9"))
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         textSize = 11.5f
         letterSpacing = 0.01f
@@ -250,7 +254,6 @@ class OverlayService : Service() {
         }
         val mid = TextView(this).apply {
             text = "·"
-            setTextColor(Color.parseColor("#A5D6A7"))
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textSize = 12f
             gravity = Gravity.CENTER
@@ -270,6 +273,8 @@ class OverlayService : Service() {
         tempTv = tTv
         gapView = gap
         ramTv = rTv
+        dotTv = mid
+        applyTextColors()
         // store second gap via tag for applyLayout
         root.tag = gap2
 
@@ -332,6 +337,7 @@ class OverlayService : Service() {
         val gapPx = dp(prefs.overlayGapDp.toFloat())
 
         root.background = pillBackground()
+        applyTextColors()
 
         gapView?.layoutParams = LinearLayout.LayoutParams(gapPx, 1)
         (root.tag as? View)?.layoutParams = LinearLayout.LayoutParams(gapPx, 1)
@@ -361,6 +367,7 @@ class OverlayService : Service() {
         tempTv = null
         gapView = null
         ramTv = null
+        dotTv = null
         params = null
     }
 
@@ -406,10 +413,45 @@ class OverlayService : Service() {
 
     private var heat = IslandHeat.NORMAL
 
+    private class Palette(val fill: Int, val edge: Int, val text: Int, val dot: Int)
+
+    /**
+     * Wallpaper colours on Android 12+, unless an accent was picked in Settings;
+     * otherwise the app's own accent palette. The pill is always dark.
+     */
+    private fun themeColors(): Palette {
+        val seed = prefs.seedColorArgb
+        if (Build.VERSION.SDK_INT >= 31 && seed == DefaultSeedColor.toArgb()) {
+            return Palette(
+                getColor(android.R.color.system_accent1_800),
+                getColor(android.R.color.system_accent1_300),
+                getColor(android.R.color.system_accent1_50),
+                getColor(android.R.color.system_accent1_200),
+            )
+        }
+        val scheme = colorSchemeFromSeed(ComposeColor(seed), dark = true)
+        return Palette(
+            scheme.primaryContainer.toArgb(),
+            scheme.primary.toArgb(),
+            scheme.onPrimaryContainer.toArgb(),
+            scheme.primary.toArgb(),
+        )
+    }
+
+    /** White on the heat colours, theme colours otherwise. */
+    private fun applyTextColors() {
+        val normal = heat == IslandHeat.NORMAL
+        val colors = themeColors()
+        val text = if (normal) colors.text else Color.WHITE
+        tempTv?.setTextColor(text)
+        ramTv?.setTextColor(text)
+        dotTv?.setTextColor(if (normal) colors.dot else Color.WHITE)
+    }
+
     private fun pillBackground(): GradientDrawable {
         val alpha = (prefs.overlayOpacity * 255).toInt().coerceIn(160, 255)
         val (fill, edge) = when (heat) {
-            IslandHeat.NORMAL -> 0x1B5E20 to 0x66BB6A
+            IslandHeat.NORMAL -> themeColors().let { it.fill to it.edge }
             IslandHeat.WARM -> 0x7A4F00 to 0xFFB300
             IslandHeat.HOT -> 0x8C1D18 to 0xFF6D60
         }
@@ -426,6 +468,7 @@ class OverlayService : Service() {
         if (reading.heat != heat) {
             heat = reading.heat
             island?.background = pillBackground()
+            applyTextColors()
         }
         tempTv?.text = reading.left
         ramTv?.text = reading.right
