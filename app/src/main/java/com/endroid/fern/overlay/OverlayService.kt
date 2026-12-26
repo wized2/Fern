@@ -120,6 +120,7 @@ class OverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                prefs.overlayEnabled = false
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -134,7 +135,6 @@ class OverlayService : Service() {
         screenReceiver?.let { runCatching { unregisterReceiver(it) } }
         screenReceiver = null
         detachIsland()
-        prefs.overlayEnabled = false
         super.onDestroy()
     }
 

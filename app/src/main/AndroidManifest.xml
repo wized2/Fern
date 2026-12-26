@@ -56,6 +56,15 @@
                 android:value="floating_system_stats_overlay" />
         </service>
 
+        <receiver
+            android:name=".overlay.OverlayBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".monitor.TrendJobService"
             android:exported="false"
