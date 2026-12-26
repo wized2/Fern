@@ -32,6 +32,7 @@ import androidx.core.app.NotificationCompat
 import com.endroid.fern.MainActivity
 import com.endroid.fern.R
 import com.endroid.fern.data.Prefs
+import com.endroid.fern.monitor.TempFormat
 import kotlin.math.roundToInt
 
 /**
@@ -340,11 +341,8 @@ class OverlayService : Service() {
         val temp = readBatteryTempC()
         val ram = readRamPercent()
         val labels = prefs.overlayShowLabels
-        val tempStr = when {
-            temp == null -> if (labels) "Temp —" else "—"
-            labels -> "Temp ${temp.roundToInt()}°"
-            else -> "${temp.roundToInt()}°"
-        }
+        val degrees = temp?.let { TempFormat.format(it, prefs.tempFahrenheit, decimals = 0) } ?: "—"
+        val tempStr = if (labels) "Temp $degrees" else degrees
         val ramStr = when {
             ram == null -> if (labels) "RAM —" else "—"
             labels -> "RAM ${ram.roundToInt()}%"

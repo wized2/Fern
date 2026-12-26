@@ -163,7 +163,7 @@ internal fun AdditionalContent() {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Show labels", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            if (showLabels) "Temp 37° · RAM 81%" else "37° · 81%",
+                            (if (showLabels) "Temp " else "") + TempUnit.fmt(37f, 0) + if (showLabels) " · RAM 81%" else " · 81%",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
