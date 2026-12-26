@@ -230,10 +230,7 @@ class OverlayService : Service() {
     private fun attachIsland() {
         if (island != null) return
 
-        val wPx = dp(prefs.overlayWidthDp.toFloat())
-        val hPx = dp(prefs.overlayHeightDp.toFloat())
         val gapPx = dp(prefs.overlayGapDp.toFloat())
-
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -328,10 +325,10 @@ class OverlayService : Service() {
         else resources.displayMetrics.widthPixels
 
     /** The cutout at the top of the screen, if the device has one and reports it. */
+    @Suppress("DEPRECATION")
     private fun topCutout(): IslandCutout? = runCatching {
         val cutout = when {
             Build.VERSION.SDK_INT >= 30 -> windowManager.currentWindowMetrics.windowInsets.displayCutout
-            @Suppress("DEPRECATION")
             Build.VERSION.SDK_INT >= 29 -> windowManager.defaultDisplay.cutout
             Build.VERSION.SDK_INT >= 28 -> island?.rootWindowInsets?.displayCutout
             else -> null
