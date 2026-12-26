@@ -78,4 +78,17 @@
     <string name="sensors_search">Rechercher des capteurs</string>
     <string name="sensors_search_hint">Type, modèle ou fabricant</string>
     <string name="sensors_none_match">Aucun capteur ne correspond.</string>
+    <string name="island_hidden">Îlot masqué</string>
+    <string name="island_gestures">Touchez l’îlot pour ouvrir Fern. Appuyez longuement pour le masquer.</string>
+    <string name="island_left">Côté gauche</string>
+    <string name="island_right">Côté droit</string>
+    <string name="island_cpu">CPU</string>
+    <string name="island_ram">RAM</string>
+    <string name="island_temp">Température</string>
+    <string name="island_battery">Batterie</string>
+    <string name="island_intro">Une petite pastille près de la caméra. Choisissez son contenu, sa taille et sa position. Android impose une notification silencieuse pendant son fonctionnement.</string>
+    <string name="island_gap">Écart entre les deux valeurs</string>
+    <string name="island_heat">Il devient orange quand la batterie atteint %1$s et rouge à %2$s.</string>
+    <string name="island_auto">Ajuster autour de la caméra</string>
+    <string name="island_auto_sub">Les curseurs ci-dessous affinent alors la position.</string>
 </resources>

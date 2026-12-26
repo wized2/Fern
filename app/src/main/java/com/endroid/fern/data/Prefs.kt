@@ -114,11 +114,31 @@ class Prefs(context: Context) {
             p.edit().putInt("overlay_y_dp", v.coerceIn(0, 120)).apply()
         }
 
+    /** Follow the camera cutout. On by default unless the user had already moved the island. */
+    var overlayAutoPosition: Boolean
+        get() = p.getBoolean("overlay_auto_position", overlayXPercent == 50 && overlayYDp == 6)
+        set(v) {
+            p.edit().putBoolean("overlay_auto_position", v).apply()
+        }
+
     /** Extra space between temp and RAM (dp), 0–48. */
     var overlayGapDp: Int
         get() = p.getInt("overlay_gap_dp", 12).coerceIn(0, 48)
         set(v) {
             p.edit().putInt("overlay_gap_dp", v.coerceIn(0, 48)).apply()
+        }
+
+    /** Names of [com.endroid.fern.monitor.IslandMetric] shown on each side of the island. */
+    var overlayLeft: String
+        get() = p.getString("overlay_left", "TEMP")!!
+        set(v) {
+            p.edit().putString("overlay_left", v).apply()
+        }
+
+    var overlayRight: String
+        get() = p.getString("overlay_right", "RAM")!!
+        set(v) {
+            p.edit().putString("overlay_right", v).apply()
         }
 
     /** When true: "Temp 37° · RAM 81%" instead of "37° · 81%". */

@@ -78,4 +78,17 @@
     <string name="sensors_search">Sensoren suchen</string>
     <string name="sensors_search_hint">Typ, Modell oder Hersteller</string>
     <string name="sensors_none_match">Keine passenden Sensoren.</string>
+    <string name="island_hidden">Insel ausgeblendet</string>
+    <string name="island_gestures">Tippe auf die Insel, um Fern zu öffnen. Halte sie gedrückt, um sie auszublenden.</string>
+    <string name="island_left">Linke Seite</string>
+    <string name="island_right">Rechte Seite</string>
+    <string name="island_cpu">CPU</string>
+    <string name="island_ram">RAM</string>
+    <string name="island_temp">Temperatur</string>
+    <string name="island_battery">Akku</string>
+    <string name="island_intro">Eine kleine Pille nahe der Kamera. Wähle Inhalt, Größe und Position. Android verlangt währenddessen eine stille Dienstbenachrichtigung.</string>
+    <string name="island_gap">Abstand zwischen den Werten</string>
+    <string name="island_heat">Sie wird gelb, wenn der Akku %1$s erreicht, und rot ab %2$s.</string>
+    <string name="island_auto">Um die Kamera anordnen</string>
+    <string name="island_auto_sub">Die Regler unten dienen dann zur Feineinstellung.</string>
 </resources>

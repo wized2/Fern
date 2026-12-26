@@ -87,4 +87,17 @@
     <string name="sensors_search">Sensör ara</string>
     <string name="sensors_search_hint">Tür, model veya üretici</string>
     <string name="sensors_none_match">Eşleşen sensör yok.</string>
+    <string name="island_hidden">Ada gizlendi</string>
+    <string name="island_gestures">Fern’i açmak için adaya dokunun. Gizlemek için basılı tutun.</string>
+    <string name="island_left">Sol taraf</string>
+    <string name="island_right">Sağ taraf</string>
+    <string name="island_cpu">CPU</string>
+    <string name="island_ram">RAM</string>
+    <string name="island_temp">Sıcaklık</string>
+    <string name="island_battery">Pil</string>
+    <string name="island_intro">Kameranın yanında küçük bir hap. Ne göstereceğini, boyutunu ve konumunu seçin. Android, çalışırken sessiz bir hizmet bildirimi gerektirir.</string>
+    <string name="island_gap">İki değer arasındaki boşluk</string>
+    <string name="island_heat">Pil %1$s sıcaklığa ulaşınca sarıya, %2$s olunca kırmızıya döner.</string>
+    <string name="island_auto">Kameraya göre yerleştir</string>
+    <string name="island_auto_sub">Aşağıdaki kaydırıcılar konumu ince ayarlar.</string>
 </resources>

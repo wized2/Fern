@@ -14,28 +14,45 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Color
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.toArgb
+import com.endroid.fern.ui.theme.DefaultSeedColor
+import com.endroid.fern.ui.theme.colorSchemeFromSeed
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.util.TypedValue
+import android.view.HapticFeedbackConstants
+import android.service.quicksettings.TileService
+import android.content.ComponentName
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import com.endroid.fern.data.AppLanguages
 import androidx.core.app.NotificationCompat
 import com.endroid.fern.MainActivity
 import com.endroid.fern.R
 import com.endroid.fern.data.Prefs
+import com.endroid.fern.monitor.IslandCutout
+import com.endroid.fern.monitor.IslandHeat
+import com.endroid.fern.monitor.IslandMath
+import com.endroid.fern.monitor.IslandMetric
+import com.endroid.fern.monitor.IslandPlace
+import com.endroid.fern.monitor.SystemMetrics
 import kotlin.math.roundToInt
 
 /**
- * Notch-style Dynamic Island: temp · RAM with adjustable gap and optional labels.
+ * Notch-style Dynamic Island: two chosen metrics with adjustable gap and optional labels.
  */
 class OverlayService : Service() {
 
@@ -44,8 +61,12 @@ class OverlayService : Service() {
     private var island: LinearLayout? = null
     private var tempTv: TextView? = null
     private var gapView: View? = null
+    private var gap2View: View? = null
     private var ramTv: TextView? = null
+    private var dotTv: TextView? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var workerThread: HandlerThread? = null
+    private var worker: Handler? = null
     private var params: WindowManager.LayoutParams? = null
 
     private var ticking = false
@@ -90,9 +111,16 @@ class OverlayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguages.wrap(newBase))
+    }
+
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
+        val thread = HandlerThread("fern-island").apply { start() }
+        workerThread = thread
+        worker = Handler(thread.looper)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         try {
             startAsForegroundQuiet()
@@ -119,6 +147,7 @@ class OverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                prefs.overlayEnabled = false
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -132,8 +161,11 @@ class OverlayService : Service() {
         handler.removeCallbacksAndMessages(null)
         screenReceiver?.let { runCatching { unregisterReceiver(it) } }
         screenReceiver = null
+        worker?.removeCallbacksAndMessages(null)
+        workerThread?.quitSafely()
+        worker = null
+        workerThread = null
         detachIsland()
-        prefs.overlayEnabled = false
         super.onDestroy()
     }
 
@@ -186,10 +218,7 @@ class OverlayService : Service() {
     private fun dp(v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).roundToInt()
 
-    private fun screenWidth(): Int = resources.displayMetrics.widthPixels
-
     private fun makeLabel(): TextView = TextView(this).apply {
-        setTextColor(Color.parseColor("#E8F5E9"))
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         textSize = 11.5f
         letterSpacing = 0.01f
@@ -201,24 +230,21 @@ class OverlayService : Service() {
     private fun attachIsland() {
         if (island != null) return
 
-        val wPx = dp(prefs.overlayWidthDp.toFloat())
-        val hPx = dp(prefs.overlayHeightDp.toFloat())
-        val alpha = (prefs.overlayOpacity * 255).toInt().coerceIn(160, 255)
         val gapPx = dp(prefs.overlayGapDp.toFloat())
-
-        val pill = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = hPx / 2f
-            setColor(Color.argb(alpha, 0x1B, 0x5E, 0x20))
-            setStroke(dp(1f), Color.argb(alpha, 0x66, 0xBB, 0x6A))
-        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = pill
+            background = pillBackground()
             setPadding(dp(12f), 0, dp(12f), 0)
             elevation = dp(6f).toFloat()
+        }
+
+        root.setOnClickListener { openFern() }
+        root.setOnLongClickListener {
+            if (prefs.haptics) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            hideByUser()
+            true
         }
 
         val tTv = makeLabel()
@@ -227,7 +253,6 @@ class OverlayService : Service() {
         }
         val mid = TextView(this).apply {
             text = "·"
-            setTextColor(Color.parseColor("#A5D6A7"))
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textSize = 12f
             gravity = Gravity.CENTER
@@ -247,12 +272,12 @@ class OverlayService : Service() {
         tempTv = tTv
         gapView = gap
         ramTv = rTv
-        // store second gap via tag for applyLayout
-        root.tag = gap2
+        dotTv = mid
+        applyTextColors()
 
         val lp = WindowManager.LayoutParams(
-            wPx,
-            hPx,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -260,26 +285,94 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            val (x, y) = computeXy(wPx)
-            this.x = x
-            this.y = y
+            if (Build.VERSION.SDK_INT >= 28) {
+                layoutInDisplayCutoutMode =
+                    if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
         params = lp
+        gap2View = gap2
+        place(lp)
 
         try {
             windowManager.addView(root, lp)
             island = root
+            // Android 9 only reports the cutout once the window is attached.
+            if (Build.VERSION.SDK_INT == 28) root.post { applyLayoutFromPrefs() }
             refreshStats()
         } catch (_: Exception) {
             stopSelf()
         }
     }
 
-    private fun computeXy(wPx: Int): Pair<Int, Int> {
+    /** Allowed from the background because the app holds "display over other apps". */
+    private fun openFern() {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        runCatching { startActivity(intent) }
+    }
+
+    private fun hideByUser() {
+        prefs.overlayEnabled = false
+        Toast.makeText(this, R.string.island_hidden, Toast.LENGTH_SHORT).show()
+        TileService.requestListeningState(this, ComponentName(this, OverlayTileService::class.java))
+        stopSelf()
+    }
+
+    private fun screenWidth(): Int =
+        if (Build.VERSION.SDK_INT >= 30) windowManager.currentWindowMetrics.bounds.width()
+        else resources.displayMetrics.widthPixels
+
+    /** The cutout at the top of the screen, if the device has one and reports it. */
+    @Suppress("DEPRECATION")
+    private fun topCutout(): IslandCutout? = runCatching {
+        val cutout = when {
+            Build.VERSION.SDK_INT >= 30 -> windowManager.currentWindowMetrics.windowInsets.displayCutout
+            Build.VERSION.SDK_INT >= 29 -> windowManager.defaultDisplay.cutout
+            Build.VERSION.SDK_INT >= 28 -> island?.rootWindowInsets?.displayCutout
+            else -> null
+        }
+        if (Build.VERSION.SDK_INT < 28) null
+        else cutout?.boundingRects?.firstOrNull { it.top <= 0 && !it.isEmpty }
+            ?.let { IslandCutout(it.left, it.top, it.right, it.bottom) }
+    }.getOrNull()
+
+    private fun computePlace(): IslandPlace {
         val sw = screenWidth()
-        val x = ((prefs.overlayXPercent / 100f) * (sw - wPx)).roundToInt().coerceAtLeast(0)
-        val y = dp(prefs.overlayYDp.toFloat()).coerceAtLeast(0)
-        return x to y
+        val w = dp(prefs.overlayWidthDp.toFloat())
+        val h = dp(prefs.overlayHeightDp.toFloat())
+        val manualX = ((prefs.overlayXPercent / 100f) * (sw - w)).roundToInt().coerceAtLeast(0)
+        val manual = IslandPlace(manualX, dp(prefs.overlayYDp.toFloat()).coerceAtLeast(0), w, 0)
+        if (!prefs.overlayAutoPosition) return manual
+        val cutout = topCutout() ?: return manual
+        return IslandMath.aroundCutout(
+            screenWidth = sw,
+            width = w,
+            height = h,
+            cutout = cutout,
+            sideRoom = dp(68f),
+            manualX = manualX,
+            nudgeX = ((prefs.overlayXPercent - 50) / 100f * sw).roundToInt(),
+            nudgeY = dp((prefs.overlayYDp - 6).toFloat()),
+        )
+    }
+
+    /** Sizes and places the window, and keeps the text clear of the camera. */
+    private fun place(lp: WindowManager.LayoutParams) {
+        val spot = computePlace()
+        lp.width = spot.width
+        lp.height = dp(prefs.overlayHeightDp.toFloat())
+        lp.x = spot.x
+        lp.y = spot.y
+        // Without this, Android 11+ can push the window below the status bar, away from the camera.
+        if (Build.VERSION.SDK_INT >= 30) {
+            lp.fitInsetsTypes = if (prefs.overlayAutoPosition) 0 else WindowInsets.Type.systemBars()
+        }
+        val half = maxOf(dp(prefs.overlayGapDp.toFloat()), spot.cameraGap / 2)
+        gapView?.layoutParams = LinearLayout.LayoutParams(half, 1)
+        gap2View?.layoutParams = LinearLayout.LayoutParams(half, 1)
+        dotTv?.visibility = if (spot.cameraGap > 0) View.GONE else View.VISIBLE
     }
 
     private fun applyLayoutFromPrefs() {
@@ -290,27 +383,9 @@ class OverlayService : Service() {
             attachIsland()
             return
         }
-        val wPx = dp(prefs.overlayWidthDp.toFloat())
-        val hPx = dp(prefs.overlayHeightDp.toFloat())
-        val alpha = (prefs.overlayOpacity * 255).toInt().coerceIn(160, 255)
-        val gapPx = dp(prefs.overlayGapDp.toFloat())
-
-        val pill = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = hPx / 2f
-            setColor(Color.argb(alpha, 0x1B, 0x5E, 0x20))
-            setStroke(dp(1f), Color.argb(alpha, 0x66, 0xBB, 0x6A))
-        }
-        root.background = pill
-
-        gapView?.layoutParams = LinearLayout.LayoutParams(gapPx, 1)
-        (root.tag as? View)?.layoutParams = LinearLayout.LayoutParams(gapPx, 1)
-
-        lp.width = wPx
-        lp.height = hPx
-        val (x, y) = computeXy(wPx)
-        lp.x = x
-        lp.y = y
+        root.background = pillBackground()
+        applyTextColors()
+        place(lp)
         try {
             windowManager.updateViewLayout(root, lp)
         } catch (_: Exception) {
@@ -330,37 +405,120 @@ class OverlayService : Service() {
         island = null
         tempTv = null
         gapView = null
+        gap2View = null
         ramTv = null
+        dotTv = null
         params = null
     }
 
+    private class Reading(val left: String, val right: String, val heat: IslandHeat)
+
+    /** Reads on [worker] (CPU sampling can block), then updates the views on the main thread. */
     private fun refreshStats() {
-        // Only two numbers are shown, so read only those (a full SystemMetrics.capture
-        // touches ~50 files and ran on the main thread every tick).
-        val temp = readBatteryTempC()
-        val ram = readRamPercent()
-        val labels = prefs.overlayShowLabels
-        val tempStr = when {
-            temp == null -> if (labels) "Temp —" else "—"
-            labels -> "Temp ${temp.roundToInt()}°"
-            else -> "${temp.roundToInt()}°"
-        }
-        val ramStr = when {
-            ram == null -> if (labels) "RAM —" else "—"
-            labels -> "RAM ${ram.roundToInt()}%"
-            else -> "${ram.roundToInt()}%"
-        }
-        tempTv?.text = tempStr
-        ramTv?.text = ramStr
-        tempTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.END
-        ramTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        island?.contentDescription = "$tempStr, $ramStr"
+        val w = worker ?: return
+        w.removeCallbacks(sample)
+        w.post(sample)
     }
 
-    private fun readBatteryTempC(): Float? = try {
-        val t = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
-        if (t == null || t == Int.MIN_VALUE) null else t / 10f
+    private val sample = Runnable {
+        val left = IslandMath.metric(prefs.overlayLeft, IslandMetric.TEMP)
+        val right = IslandMath.metric(prefs.overlayRight, IslandMetric.RAM)
+        val battery = readBattery()
+        val temp = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+            ?.takeIf { it != Int.MIN_VALUE }?.let { it / 10f }
+        val labels = prefs.overlayShowLabels
+        val fahrenheit = prefs.tempFahrenheit
+
+        fun text(metric: IslandMetric): String {
+            var estimate = false
+            val value = when (metric) {
+                IslandMetric.TEMP -> temp
+                IslandMetric.RAM -> readRamPercent()
+                IslandMetric.BATTERY -> battery?.let {
+                    val level = it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = it.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                    if (level >= 0 && scale > 0) level * 100f / scale else null
+                }
+                IslandMetric.CPU -> runCatching { SystemMetrics.cpuPercent() }.getOrNull()?.let {
+                    estimate = !it.second
+                    it.first
+                }
+            }
+            return IslandMath.text(metric, value, fahrenheit, labels, estimate)
+        }
+
+        val reading = Reading(text(left), text(right), IslandMath.heat(temp))
+        handler.post { show(reading) }
+    }
+
+    private var heat = IslandHeat.NORMAL
+
+    private class Palette(val fill: Int, val edge: Int, val text: Int, val dot: Int)
+
+    /**
+     * Wallpaper colours on Android 12+, unless an accent was picked in Settings;
+     * otherwise the app's own accent palette. The pill is always dark.
+     */
+    private fun themeColors(): Palette {
+        val seed = prefs.seedColorArgb
+        if (Build.VERSION.SDK_INT >= 31 && seed == DefaultSeedColor.toArgb()) {
+            return Palette(
+                getColor(android.R.color.system_accent1_800),
+                getColor(android.R.color.system_accent1_300),
+                getColor(android.R.color.system_accent1_50),
+                getColor(android.R.color.system_accent1_200),
+            )
+        }
+        val scheme = colorSchemeFromSeed(ComposeColor(seed), dark = true)
+        return Palette(
+            scheme.primaryContainer.toArgb(),
+            scheme.primary.toArgb(),
+            scheme.onPrimaryContainer.toArgb(),
+            scheme.primary.toArgb(),
+        )
+    }
+
+    /** White on the heat colours, theme colours otherwise. */
+    private fun applyTextColors() {
+        val normal = heat == IslandHeat.NORMAL
+        val colors = themeColors()
+        val text = if (normal) colors.text else Color.WHITE
+        tempTv?.setTextColor(text)
+        ramTv?.setTextColor(text)
+        dotTv?.setTextColor(if (normal) colors.dot else Color.WHITE)
+    }
+
+    private fun pillBackground(): GradientDrawable {
+        val alpha = (prefs.overlayOpacity * 255).toInt().coerceIn(160, 255)
+        val (fill, edge) = when (heat) {
+            IslandHeat.NORMAL -> themeColors().let { it.fill to it.edge }
+            IslandHeat.WARM -> 0x7A4F00 to 0xFFB300
+            IslandHeat.HOT -> 0x8C1D18 to 0xFF6D60
+        }
+        fun withAlpha(rgb: Int) = (rgb and 0xFFFFFF) or (alpha shl 24)
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(prefs.overlayHeightDp.toFloat()) / 2f
+            setColor(withAlpha(fill))
+            setStroke(dp(1f), withAlpha(edge))
+        }
+    }
+
+    private fun show(reading: Reading) {
+        if (reading.heat != heat) {
+            heat = reading.heat
+            island?.background = pillBackground()
+            applyTextColors()
+        }
+        tempTv?.text = reading.left
+        ramTv?.text = reading.right
+        tempTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        ramTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        island?.contentDescription = "${reading.left}, ${reading.right}"
+    }
+
+    private fun readBattery(): Intent? = try {
+        registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
     } catch (_: Exception) {
         null
     }
