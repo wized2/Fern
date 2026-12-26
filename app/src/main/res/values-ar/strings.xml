@@ -87,4 +87,6 @@
     <string name="sensors_search">البحث في المستشعرات</string>
     <string name="sensors_search_hint">النوع أو الطراز أو الشركة المصنعة</string>
     <string name="sensors_none_match">لا توجد مستشعرات مطابقة.</string>
+    <string name="island_hidden">تم إخفاء الجزيرة</string>
+    <string name="island_gestures">اضغط على الجزيرة لفتح Fern. اضغط مطولًا لإخفائها.</string>
 </resources>

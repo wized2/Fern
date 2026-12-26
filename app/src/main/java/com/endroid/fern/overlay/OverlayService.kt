@@ -23,11 +23,16 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.util.TypedValue
+import android.view.HapticFeedbackConstants
+import android.service.quicksettings.TileService
+import android.content.ComponentName
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import com.endroid.fern.data.AppLanguages
 import androidx.core.app.NotificationCompat
 import com.endroid.fern.MainActivity
 import com.endroid.fern.R
@@ -90,6 +95,10 @@ class OverlayService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguages.wrap(newBase))
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -222,6 +231,13 @@ class OverlayService : Service() {
             elevation = dp(6f).toFloat()
         }
 
+        root.setOnClickListener { openFern() }
+        root.setOnLongClickListener {
+            if (prefs.haptics) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            hideByUser()
+            true
+        }
+
         val tTv = makeLabel()
         val gap = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(gapPx, 1)
@@ -274,6 +290,20 @@ class OverlayService : Service() {
         } catch (_: Exception) {
             stopSelf()
         }
+    }
+
+    /** Allowed from the background because the app holds "display over other apps". */
+    private fun openFern() {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        runCatching { startActivity(intent) }
+    }
+
+    private fun hideByUser() {
+        prefs.overlayEnabled = false
+        Toast.makeText(this, R.string.island_hidden, Toast.LENGTH_SHORT).show()
+        TileService.requestListeningState(this, ComponentName(this, OverlayTileService::class.java))
+        stopSelf()
     }
 
     private fun computeXy(wPx: Int): Pair<Int, Int> {

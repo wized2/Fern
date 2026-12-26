@@ -78,4 +78,6 @@
     <string name="sensors_search">Rechercher des capteurs</string>
     <string name="sensors_search_hint">Type, modèle ou fabricant</string>
     <string name="sensors_none_match">Aucun capteur ne correspond.</string>
+    <string name="island_hidden">Îlot masqué</string>
+    <string name="island_gestures">Touchez l’îlot pour ouvrir Fern. Appuyez longuement pour le masquer.</string>
 </resources>

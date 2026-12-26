@@ -78,4 +78,6 @@
     <string name="sensors_search">Sensoren suchen</string>
     <string name="sensors_search_hint">Typ, Modell oder Hersteller</string>
     <string name="sensors_none_match">Keine passenden Sensoren.</string>
+    <string name="island_hidden">Insel ausgeblendet</string>
+    <string name="island_gestures">Tippe auf die Insel, um Fern zu öffnen. Halte sie gedrückt, um sie auszublenden.</string>
 </resources>

@@ -87,4 +87,6 @@
     <string name="sensors_search">Sensör ara</string>
     <string name="sensors_search_hint">Tür, model veya üretici</string>
     <string name="sensors_none_match">Eşleşen sensör yok.</string>
+    <string name="island_hidden">Ada gizlendi</string>
+    <string name="island_gestures">Fern’i açmak için adaya dokunun. Gizlemek için basılı tutun.</string>
 </resources>

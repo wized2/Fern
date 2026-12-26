@@ -78,4 +78,6 @@
     <string name="sensors_search">Buscar sensores</string>
     <string name="sensors_search_hint">Tipo, modelo ou fabricante</string>
     <string name="sensors_none_match">Nenhum sensor corresponde.</string>
+    <string name="island_hidden">Ilha ocultada</string>
+    <string name="island_gestures">Toque na ilha para abrir o Fern. Mantenha pressionada para ocultá-la.</string>
 </resources>

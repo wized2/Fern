@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.endroid.fern.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -57,6 +59,8 @@ internal fun AdditionalContent() {
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) {
                 canDraw = Settings.canDrawOverlays(context)
+                // The island can be hidden by long-press or the tile while this screen is away.
+                overlayOn = prefs.overlayEnabled
             }
         }
         lifecycleOwner.lifecycle.addObserver(obs)
@@ -89,6 +93,12 @@ internal fun AdditionalContent() {
         Text(
             "Green pill near the camera. Tune size, gap, labels, and position. Overlay runs quietly (Android still requires a minimal silent service entry).",
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Text(
+            stringResource(R.string.island_gestures),
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
