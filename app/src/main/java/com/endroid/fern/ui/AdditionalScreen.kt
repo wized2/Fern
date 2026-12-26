@@ -105,7 +105,7 @@ internal fun AdditionalContent() {
         )
 
         Text(
-            stringResource(R.string.island_gestures),
+            stringResource(R.string.island_gestures) + " " + stringResource(R.string.island_heat, TempUnit.fmt(40f, 0), TempUnit.fmt(45f, 0)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

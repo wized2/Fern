@@ -97,4 +97,5 @@
     <string name="island_battery">Battery</string>
     <string name="island_intro">A small pill near the camera. Choose what it shows, its size and position. Android requires a silent service notification while it runs.</string>
     <string name="island_gap">Gap between the two values</string>
+    <string name="island_heat">It turns amber when the battery reaches %1$s and red at %2$s.</string>
 </resources>

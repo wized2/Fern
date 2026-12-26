@@ -97,4 +97,5 @@
     <string name="island_battery">Pil</string>
     <string name="island_intro">Kameranın yanında küçük bir hap. Ne göstereceğini, boyutunu ve konumunu seçin. Android, çalışırken sessiz bir hizmet bildirimi gerektirir.</string>
     <string name="island_gap">İki değer arasındaki boşluk</string>
+    <string name="island_heat">Pil %1$s sıcaklığa ulaşınca sarıya, %2$s olunca kırmızıya döner.</string>
 </resources>

@@ -97,4 +97,5 @@
     <string name="island_battery">البطارية</string>
     <string name="island_intro">شارة صغيرة قرب الكاميرا. اختر ما تعرضه وحجمها وموضعها. يتطلب Android إشعار خدمة صامتًا أثناء تشغيلها.</string>
     <string name="island_gap">المسافة بين القيمتين</string>
+    <string name="island_heat">تصبح كهرمانية عندما تبلغ البطارية %1$s وحمراء عند %2$s.</string>
 </resources>

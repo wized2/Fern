@@ -38,6 +38,7 @@ import androidx.core.app.NotificationCompat
 import com.endroid.fern.MainActivity
 import com.endroid.fern.R
 import com.endroid.fern.data.Prefs
+import com.endroid.fern.monitor.IslandHeat
 import com.endroid.fern.monitor.IslandMath
 import com.endroid.fern.monitor.IslandMetric
 import com.endroid.fern.monitor.SystemMetrics
@@ -225,20 +226,13 @@ class OverlayService : Service() {
 
         val wPx = dp(prefs.overlayWidthDp.toFloat())
         val hPx = dp(prefs.overlayHeightDp.toFloat())
-        val alpha = (prefs.overlayOpacity * 255).toInt().coerceIn(160, 255)
         val gapPx = dp(prefs.overlayGapDp.toFloat())
 
-        val pill = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = hPx / 2f
-            setColor(Color.argb(alpha, 0x1B, 0x5E, 0x20))
-            setStroke(dp(1f), Color.argb(alpha, 0x66, 0xBB, 0x6A))
-        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = pill
+            background = pillBackground()
             setPadding(dp(12f), 0, dp(12f), 0)
             elevation = dp(6f).toFloat()
         }
@@ -335,16 +329,9 @@ class OverlayService : Service() {
         }
         val wPx = dp(prefs.overlayWidthDp.toFloat())
         val hPx = dp(prefs.overlayHeightDp.toFloat())
-        val alpha = (prefs.overlayOpacity * 255).toInt().coerceIn(160, 255)
         val gapPx = dp(prefs.overlayGapDp.toFloat())
 
-        val pill = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = hPx / 2f
-            setColor(Color.argb(alpha, 0x1B, 0x5E, 0x20))
-            setStroke(dp(1f), Color.argb(alpha, 0x66, 0xBB, 0x6A))
-        }
-        root.background = pill
+        root.background = pillBackground()
 
         gapView?.layoutParams = LinearLayout.LayoutParams(gapPx, 1)
         (root.tag as? View)?.layoutParams = LinearLayout.LayoutParams(gapPx, 1)
@@ -377,7 +364,7 @@ class OverlayService : Service() {
         params = null
     }
 
-    private class Reading(val left: String, val right: String)
+    private class Reading(val left: String, val right: String, val heat: IslandHeat)
 
     /** Reads on [worker] (CPU sampling can block), then updates the views on the main thread. */
     private fun refreshStats() {
@@ -413,11 +400,33 @@ class OverlayService : Service() {
             return IslandMath.text(metric, value, fahrenheit, labels, estimate)
         }
 
-        val reading = Reading(text(left), text(right))
+        val reading = Reading(text(left), text(right), IslandMath.heat(temp))
         handler.post { show(reading) }
     }
 
+    private var heat = IslandHeat.NORMAL
+
+    private fun pillBackground(): GradientDrawable {
+        val alpha = (prefs.overlayOpacity * 255).toInt().coerceIn(160, 255)
+        val (fill, edge) = when (heat) {
+            IslandHeat.NORMAL -> 0x1B5E20 to 0x66BB6A
+            IslandHeat.WARM -> 0x7A4F00 to 0xFFB300
+            IslandHeat.HOT -> 0x8C1D18 to 0xFF6D60
+        }
+        fun withAlpha(rgb: Int) = (rgb and 0xFFFFFF) or (alpha shl 24)
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(prefs.overlayHeightDp.toFloat()) / 2f
+            setColor(withAlpha(fill))
+            setStroke(dp(1f), withAlpha(edge))
+        }
+    }
+
     private fun show(reading: Reading) {
+        if (reading.heat != heat) {
+            heat = reading.heat
+            island?.background = pillBackground()
+        }
         tempTv?.text = reading.left
         ramTv?.text = reading.right
         tempTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.END

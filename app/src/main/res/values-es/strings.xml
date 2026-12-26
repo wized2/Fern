@@ -88,4 +88,5 @@
     <string name="island_battery">Batería</string>
     <string name="island_intro">Una pequeña píldora junto a la cámara. Elige qué muestra, su tamaño y posición. Android exige una notificación silenciosa mientras funciona.</string>
     <string name="island_gap">Espacio entre los dos valores</string>
+    <string name="island_heat">Se pone ámbar cuando la batería llega a %1$s y roja a %2$s.</string>
 </resources>

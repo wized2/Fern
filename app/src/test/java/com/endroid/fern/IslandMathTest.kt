@@ -1,11 +1,20 @@
 package com.endroid.fern
 
+import com.endroid.fern.monitor.IslandHeat
 import com.endroid.fern.monitor.IslandMath
 import com.endroid.fern.monitor.IslandMetric
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class IslandMathTest {
+
+    @Test
+    fun heatStepsAtFortyAndFortyFive() {
+        assertEquals(IslandHeat.NORMAL, IslandMath.heat(null))
+        assertEquals(IslandHeat.NORMAL, IslandMath.heat(39.9f))
+        assertEquals(IslandHeat.WARM, IslandMath.heat(40f))
+        assertEquals(IslandHeat.HOT, IslandMath.heat(45f))
+    }
 
     @Test
     fun unknownMetricNameFallsBack() {

@@ -5,8 +5,21 @@ import kotlin.math.roundToInt
 /** What one side of the island can show. */
 enum class IslandMetric { CPU, RAM, TEMP, BATTERY }
 
+enum class IslandHeat { NORMAL, WARM, HOT }
+
 /** Pure helpers for the floating island. */
 object IslandMath {
+
+    const val WARM_C = 40f
+    const val HOT_C = 45f
+
+    /** Battery heat for the pill colour. 40 °C matches where the temperature details say "Overheating". */
+    fun heat(tempC: Float?): IslandHeat = when {
+        tempC == null -> IslandHeat.NORMAL
+        tempC >= HOT_C -> IslandHeat.HOT
+        tempC >= WARM_C -> IslandHeat.WARM
+        else -> IslandHeat.NORMAL
+    }
 
     fun metric(name: String?, fallback: IslandMetric): IslandMetric =
         IslandMetric.values().firstOrNull { it.name == name } ?: fallback
