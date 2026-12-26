@@ -89,4 +89,6 @@
     <string name="island_intro">Une petite pastille près de la caméra. Choisissez son contenu, sa taille et sa position. Android impose une notification silencieuse pendant son fonctionnement.</string>
     <string name="island_gap">Écart entre les deux valeurs</string>
     <string name="island_heat">Il devient orange quand la batterie atteint %1$s et rouge à %2$s.</string>
+    <string name="island_auto">Ajuster autour de la caméra</string>
+    <string name="island_auto_sub">Les curseurs ci-dessous affinent alors la position.</string>
 </resources>

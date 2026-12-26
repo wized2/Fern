@@ -7,6 +7,12 @@ enum class IslandMetric { CPU, RAM, TEMP, BATTERY }
 
 enum class IslandHeat { NORMAL, WARM, HOT }
 
+/** Camera cutout in screen pixels. */
+data class IslandCutout(val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+/** Where the pill goes. [cameraGap] is the width to keep clear in the middle (0: none). */
+data class IslandPlace(val x: Int, val y: Int, val width: Int, val cameraGap: Int)
+
 /** Pure helpers for the floating island. */
 object IslandMath {
 
@@ -61,5 +67,30 @@ object IslandMath {
             IslandMetric.BATTERY -> "Bat"
         }
         return "$label $number"
+    }
+
+    /**
+     * Centres the pill on a middle camera, keeping [sideRoom] for text on both sides of it.
+     * For a corner camera only the height follows it. [nudgeX] and [nudgeY] are the user's
+     * fine-tuning; [manualX] is used when there is no horizontal centring to do.
+     */
+    fun aroundCutout(
+        screenWidth: Int,
+        width: Int,
+        height: Int,
+        cutout: IslandCutout,
+        sideRoom: Int,
+        manualX: Int,
+        nudgeX: Int,
+        nudgeY: Int,
+    ): IslandPlace {
+        val cameraWidth = cutout.right - cutout.left
+        val centerX = (cutout.left + cutout.right) / 2
+        val y = ((cutout.top + cutout.bottom) / 2 - height / 2 + nudgeY).coerceAtLeast(0)
+        val middle = centerX in screenWidth / 3..screenWidth * 2 / 3
+        if (!middle) return IslandPlace(manualX, y, width, 0)
+        val wide = maxOf(width, cameraWidth + 2 * sideRoom).coerceAtMost(screenWidth)
+        val x = (centerX - wide / 2 + nudgeX).coerceIn(0, screenWidth - wide)
+        return IslandPlace(x, y, wide, cameraWidth)
     }
 }

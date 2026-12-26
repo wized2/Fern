@@ -1,8 +1,10 @@
 package com.endroid.fern
 
+import com.endroid.fern.monitor.IslandCutout
 import com.endroid.fern.monitor.IslandHeat
 import com.endroid.fern.monitor.IslandMath
 import com.endroid.fern.monitor.IslandMetric
+import com.endroid.fern.monitor.IslandPlace
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,6 +16,25 @@ class IslandMathTest {
         assertEquals(IslandHeat.NORMAL, IslandMath.heat(39.9f))
         assertEquals(IslandHeat.WARM, IslandMath.heat(40f))
         assertEquals(IslandHeat.HOT, IslandMath.heat(45f))
+    }
+
+    @Test
+    fun centresOnAMiddleCamera() {
+        val place = IslandMath.aroundCutout(1080, 400, 90, IslandCutout(490, 0, 590, 100), 100, 7, 0, 0)
+        assertEquals(IslandPlace(340, 5, 400, 100), place)
+    }
+
+    @Test
+    fun widensSoTextClearsTheCamera() {
+        val place = IslandMath.aroundCutout(1080, 300, 90, IslandCutout(440, 0, 640, 100), 100, 7, 0, 0)
+        assertEquals(400, place.width)
+        assertEquals(200, place.cameraGap)
+    }
+
+    @Test
+    fun cornerCameraKeepsTheChosenHorizontalPosition() {
+        val place = IslandMath.aroundCutout(1080, 400, 90, IslandCutout(40, 10, 120, 110), 100, 340, 50, 4)
+        assertEquals(IslandPlace(340, 19, 400, 0), place)
     }
 
     @Test

@@ -89,4 +89,6 @@
     <string name="island_intro">Uma pequena pílula perto da câmera. Escolha o conteúdo, o tamanho e a posição. O Android exige uma notificação silenciosa enquanto ela funciona.</string>
     <string name="island_gap">Espaço entre os dois valores</string>
     <string name="island_heat">Ela fica âmbar quando a bateria chega a %1$s e vermelha em %2$s.</string>
+    <string name="island_auto">Ajustar ao redor da câmera</string>
+    <string name="island_auto_sub">Os controles abaixo fazem o ajuste fino.</string>
 </resources>

@@ -56,6 +56,7 @@ internal fun AdditionalContent() {
     var xPercent by remember { mutableFloatStateOf(prefs.overlayXPercent.toFloat()) }
     var yDp by remember { mutableFloatStateOf(prefs.overlayYDp.toFloat()) }
     var gapDp by remember { mutableFloatStateOf(prefs.overlayGapDp.toFloat()) }
+    var autoPosition by remember { mutableStateOf(prefs.overlayAutoPosition) }
     var showLabels by remember { mutableStateOf(prefs.overlayShowLabels) }
     var left by remember { mutableStateOf(IslandMath.metric(prefs.overlayLeft, IslandMetric.TEMP)) }
     var right by remember { mutableStateOf(IslandMath.metric(prefs.overlayRight, IslandMetric.RAM)) }
@@ -81,6 +82,7 @@ internal fun AdditionalContent() {
         prefs.overlayYDp = yDp.toInt()
         prefs.overlayGapDp = gapDp.toInt()
         prefs.overlayShowLabels = showLabels
+        prefs.overlayAutoPosition = autoPosition
         prefs.overlayLeft = left.name
         prefs.overlayRight = right.name
         if (overlayOn && canDraw) OverlayService.reload(context)
@@ -314,6 +316,26 @@ internal fun AdditionalContent() {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("Position", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.island_auto), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.island_auto_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = autoPosition,
+                        onCheckedChange = {
+                            autoPosition = it
+                            applyLayout()
+                        }
+                    )
+                }
                 Text(
                     "Horizontal  " + xPercent.toInt() + "%  (0 left · 50 center · 100 right)",
                     style = MaterialTheme.typography.labelMedium

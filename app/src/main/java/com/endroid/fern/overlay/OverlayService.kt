@@ -33,6 +33,7 @@ import android.service.quicksettings.TileService
 import android.content.ComponentName
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -42,9 +43,11 @@ import androidx.core.app.NotificationCompat
 import com.endroid.fern.MainActivity
 import com.endroid.fern.R
 import com.endroid.fern.data.Prefs
+import com.endroid.fern.monitor.IslandCutout
 import com.endroid.fern.monitor.IslandHeat
 import com.endroid.fern.monitor.IslandMath
 import com.endroid.fern.monitor.IslandMetric
+import com.endroid.fern.monitor.IslandPlace
 import com.endroid.fern.monitor.SystemMetrics
 import kotlin.math.roundToInt
 
@@ -58,6 +61,7 @@ class OverlayService : Service() {
     private var island: LinearLayout? = null
     private var tempTv: TextView? = null
     private var gapView: View? = null
+    private var gap2View: View? = null
     private var ramTv: TextView? = null
     private var dotTv: TextView? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -214,8 +218,6 @@ class OverlayService : Service() {
     private fun dp(v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).roundToInt()
 
-    private fun screenWidth(): Int = resources.displayMetrics.widthPixels
-
     private fun makeLabel(): TextView = TextView(this).apply {
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         textSize = 11.5f
@@ -275,12 +277,10 @@ class OverlayService : Service() {
         ramTv = rTv
         dotTv = mid
         applyTextColors()
-        // store second gap via tag for applyLayout
-        root.tag = gap2
 
         val lp = WindowManager.LayoutParams(
-            wPx,
-            hPx,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -288,15 +288,21 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            val (x, y) = computeXy(wPx)
-            this.x = x
-            this.y = y
+            if (Build.VERSION.SDK_INT >= 28) {
+                layoutInDisplayCutoutMode =
+                    if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
         params = lp
+        gap2View = gap2
+        place(lp)
 
         try {
             windowManager.addView(root, lp)
             island = root
+            // Android 9 only reports the cutout once the window is attached.
+            if (Build.VERSION.SDK_INT == 28) root.post { applyLayoutFromPrefs() }
             refreshStats()
         } catch (_: Exception) {
             stopSelf()
@@ -317,11 +323,59 @@ class OverlayService : Service() {
         stopSelf()
     }
 
-    private fun computeXy(wPx: Int): Pair<Int, Int> {
+    private fun screenWidth(): Int =
+        if (Build.VERSION.SDK_INT >= 30) windowManager.currentWindowMetrics.bounds.width()
+        else resources.displayMetrics.widthPixels
+
+    /** The cutout at the top of the screen, if the device has one and reports it. */
+    private fun topCutout(): IslandCutout? = runCatching {
+        val cutout = when {
+            Build.VERSION.SDK_INT >= 30 -> windowManager.currentWindowMetrics.windowInsets.displayCutout
+            @Suppress("DEPRECATION")
+            Build.VERSION.SDK_INT >= 29 -> windowManager.defaultDisplay.cutout
+            Build.VERSION.SDK_INT >= 28 -> island?.rootWindowInsets?.displayCutout
+            else -> null
+        }
+        if (Build.VERSION.SDK_INT < 28) null
+        else cutout?.boundingRects?.firstOrNull { it.top <= 0 && !it.isEmpty }
+            ?.let { IslandCutout(it.left, it.top, it.right, it.bottom) }
+    }.getOrNull()
+
+    private fun computePlace(): IslandPlace {
         val sw = screenWidth()
-        val x = ((prefs.overlayXPercent / 100f) * (sw - wPx)).roundToInt().coerceAtLeast(0)
-        val y = dp(prefs.overlayYDp.toFloat()).coerceAtLeast(0)
-        return x to y
+        val w = dp(prefs.overlayWidthDp.toFloat())
+        val h = dp(prefs.overlayHeightDp.toFloat())
+        val manualX = ((prefs.overlayXPercent / 100f) * (sw - w)).roundToInt().coerceAtLeast(0)
+        val manual = IslandPlace(manualX, dp(prefs.overlayYDp.toFloat()).coerceAtLeast(0), w, 0)
+        if (!prefs.overlayAutoPosition) return manual
+        val cutout = topCutout() ?: return manual
+        return IslandMath.aroundCutout(
+            screenWidth = sw,
+            width = w,
+            height = h,
+            cutout = cutout,
+            sideRoom = dp(68f),
+            manualX = manualX,
+            nudgeX = ((prefs.overlayXPercent - 50) / 100f * sw).roundToInt(),
+            nudgeY = dp((prefs.overlayYDp - 6).toFloat()),
+        )
+    }
+
+    /** Sizes and places the window, and keeps the text clear of the camera. */
+    private fun place(lp: WindowManager.LayoutParams) {
+        val spot = computePlace()
+        lp.width = spot.width
+        lp.height = dp(prefs.overlayHeightDp.toFloat())
+        lp.x = spot.x
+        lp.y = spot.y
+        // Without this, Android 11+ can push the window below the status bar, away from the camera.
+        if (Build.VERSION.SDK_INT >= 30) {
+            lp.fitInsetsTypes = if (prefs.overlayAutoPosition) 0 else WindowInsets.Type.systemBars()
+        }
+        val half = maxOf(dp(prefs.overlayGapDp.toFloat()), spot.cameraGap / 2)
+        gapView?.layoutParams = LinearLayout.LayoutParams(half, 1)
+        gap2View?.layoutParams = LinearLayout.LayoutParams(half, 1)
+        dotTv?.visibility = if (spot.cameraGap > 0) View.GONE else View.VISIBLE
     }
 
     private fun applyLayoutFromPrefs() {
@@ -332,21 +386,9 @@ class OverlayService : Service() {
             attachIsland()
             return
         }
-        val wPx = dp(prefs.overlayWidthDp.toFloat())
-        val hPx = dp(prefs.overlayHeightDp.toFloat())
-        val gapPx = dp(prefs.overlayGapDp.toFloat())
-
         root.background = pillBackground()
         applyTextColors()
-
-        gapView?.layoutParams = LinearLayout.LayoutParams(gapPx, 1)
-        (root.tag as? View)?.layoutParams = LinearLayout.LayoutParams(gapPx, 1)
-
-        lp.width = wPx
-        lp.height = hPx
-        val (x, y) = computeXy(wPx)
-        lp.x = x
-        lp.y = y
+        place(lp)
         try {
             windowManager.updateViewLayout(root, lp)
         } catch (_: Exception) {
@@ -366,6 +408,7 @@ class OverlayService : Service() {
         island = null
         tempTv = null
         gapView = null
+        gap2View = null
         ramTv = null
         dotTv = null
         params = null

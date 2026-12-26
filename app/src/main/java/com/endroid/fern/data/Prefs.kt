@@ -114,6 +114,13 @@ class Prefs(context: Context) {
             p.edit().putInt("overlay_y_dp", v.coerceIn(0, 120)).apply()
         }
 
+    /** Follow the camera cutout. On by default unless the user had already moved the island. */
+    var overlayAutoPosition: Boolean
+        get() = p.getBoolean("overlay_auto_position", overlayXPercent == 50 && overlayYDp == 6)
+        set(v) {
+            p.edit().putBoolean("overlay_auto_position", v).apply()
+        }
+
     /** Extra space between temp and RAM (dp), 0–48. */
     var overlayGapDp: Int
         get() = p.getInt("overlay_gap_dp", 12).coerceIn(0, 48)

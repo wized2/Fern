@@ -89,4 +89,6 @@
     <string name="island_intro">Eine kleine Pille nahe der Kamera. Wähle Inhalt, Größe und Position. Android verlangt währenddessen eine stille Dienstbenachrichtigung.</string>
     <string name="island_gap">Abstand zwischen den Werten</string>
     <string name="island_heat">Sie wird gelb, wenn der Akku %1$s erreicht, und rot ab %2$s.</string>
+    <string name="island_auto">Um die Kamera anordnen</string>
+    <string name="island_auto_sub">Die Regler unten dienen dann zur Feineinstellung.</string>
 </resources>
