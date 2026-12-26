@@ -121,6 +121,19 @@ class Prefs(context: Context) {
             p.edit().putInt("overlay_gap_dp", v.coerceIn(0, 48)).apply()
         }
 
+    /** Names of [com.endroid.fern.monitor.IslandMetric] shown on each side of the island. */
+    var overlayLeft: String
+        get() = p.getString("overlay_left", "TEMP")!!
+        set(v) {
+            p.edit().putString("overlay_left", v).apply()
+        }
+
+    var overlayRight: String
+        get() = p.getString("overlay_right", "RAM")!!
+        set(v) {
+            p.edit().putString("overlay_right", v).apply()
+        }
+
     /** When true: "Temp 37° · RAM 81%" instead of "37° · 81%". */
     var overlayShowLabels: Boolean
         get() = p.getBoolean("overlay_labels", false)

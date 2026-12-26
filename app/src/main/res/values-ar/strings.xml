@@ -89,4 +89,12 @@
     <string name="sensors_none_match">لا توجد مستشعرات مطابقة.</string>
     <string name="island_hidden">تم إخفاء الجزيرة</string>
     <string name="island_gestures">اضغط على الجزيرة لفتح Fern. اضغط مطولًا لإخفائها.</string>
+    <string name="island_left">الجانب الأيسر</string>
+    <string name="island_right">الجانب الأيمن</string>
+    <string name="island_cpu">المعالج</string>
+    <string name="island_ram">الذاكرة</string>
+    <string name="island_temp">الحرارة</string>
+    <string name="island_battery">البطارية</string>
+    <string name="island_intro">شارة صغيرة قرب الكاميرا. اختر ما تعرضه وحجمها وموضعها. يتطلب Android إشعار خدمة صامتًا أثناء تشغيلها.</string>
+    <string name="island_gap">المسافة بين القيمتين</string>
 </resources>

@@ -89,4 +89,12 @@
     <string name="sensors_none_match">No sensors match.</string>
     <string name="island_hidden">Island hidden</string>
     <string name="island_gestures">Tap the island to open Fern. Long-press it to hide it.</string>
+    <string name="island_left">Left side</string>
+    <string name="island_right">Right side</string>
+    <string name="island_cpu">CPU</string>
+    <string name="island_ram">RAM</string>
+    <string name="island_temp">Temperature</string>
+    <string name="island_battery">Battery</string>
+    <string name="island_intro">A small pill near the camera. Choose what it shows, its size and position. Android requires a silent service notification while it runs.</string>
+    <string name="island_gap">Gap between the two values</string>
 </resources>

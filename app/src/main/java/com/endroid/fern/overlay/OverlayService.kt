@@ -19,6 +19,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
@@ -37,11 +38,13 @@ import androidx.core.app.NotificationCompat
 import com.endroid.fern.MainActivity
 import com.endroid.fern.R
 import com.endroid.fern.data.Prefs
-import com.endroid.fern.monitor.TempFormat
+import com.endroid.fern.monitor.IslandMath
+import com.endroid.fern.monitor.IslandMetric
+import com.endroid.fern.monitor.SystemMetrics
 import kotlin.math.roundToInt
 
 /**
- * Notch-style Dynamic Island: temp · RAM with adjustable gap and optional labels.
+ * Notch-style Dynamic Island: two chosen metrics with adjustable gap and optional labels.
  */
 class OverlayService : Service() {
 
@@ -52,6 +55,8 @@ class OverlayService : Service() {
     private var gapView: View? = null
     private var ramTv: TextView? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var workerThread: HandlerThread? = null
+    private var worker: Handler? = null
     private var params: WindowManager.LayoutParams? = null
 
     private var ticking = false
@@ -103,6 +108,9 @@ class OverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
+        val thread = HandlerThread("fern-island").apply { start() }
+        workerThread = thread
+        worker = Handler(thread.looper)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         try {
             startAsForegroundQuiet()
@@ -143,6 +151,10 @@ class OverlayService : Service() {
         handler.removeCallbacksAndMessages(null)
         screenReceiver?.let { runCatching { unregisterReceiver(it) } }
         screenReceiver = null
+        worker?.removeCallbacksAndMessages(null)
+        workerThread?.quitSafely()
+        worker = null
+        workerThread = null
         detachIsland()
         super.onDestroy()
     }
@@ -365,30 +377,56 @@ class OverlayService : Service() {
         params = null
     }
 
+    private class Reading(val left: String, val right: String)
+
+    /** Reads on [worker] (CPU sampling can block), then updates the views on the main thread. */
     private fun refreshStats() {
-        // Only two numbers are shown, so read only those (a full SystemMetrics.capture
-        // touches ~50 files and ran on the main thread every tick).
-        val temp = readBatteryTempC()
-        val ram = readRamPercent()
-        val labels = prefs.overlayShowLabels
-        val degrees = temp?.let { TempFormat.format(it, prefs.tempFahrenheit, decimals = 0) } ?: "—"
-        val tempStr = if (labels) "Temp $degrees" else degrees
-        val ramStr = when {
-            ram == null -> if (labels) "RAM —" else "—"
-            labels -> "RAM ${ram.roundToInt()}%"
-            else -> "${ram.roundToInt()}%"
-        }
-        tempTv?.text = tempStr
-        ramTv?.text = ramStr
-        tempTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.END
-        ramTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        island?.contentDescription = "$tempStr, $ramStr"
+        val w = worker ?: return
+        w.removeCallbacks(sample)
+        w.post(sample)
     }
 
-    private fun readBatteryTempC(): Float? = try {
-        val t = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
-        if (t == null || t == Int.MIN_VALUE) null else t / 10f
+    private val sample = Runnable {
+        val left = IslandMath.metric(prefs.overlayLeft, IslandMetric.TEMP)
+        val right = IslandMath.metric(prefs.overlayRight, IslandMetric.RAM)
+        val battery = readBattery()
+        val temp = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+            ?.takeIf { it != Int.MIN_VALUE }?.let { it / 10f }
+        val labels = prefs.overlayShowLabels
+        val fahrenheit = prefs.tempFahrenheit
+
+        fun text(metric: IslandMetric): String {
+            var estimate = false
+            val value = when (metric) {
+                IslandMetric.TEMP -> temp
+                IslandMetric.RAM -> readRamPercent()
+                IslandMetric.BATTERY -> battery?.let {
+                    val level = it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = it.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                    if (level >= 0 && scale > 0) level * 100f / scale else null
+                }
+                IslandMetric.CPU -> runCatching { SystemMetrics.cpuPercent() }.getOrNull()?.let {
+                    estimate = !it.second
+                    it.first
+                }
+            }
+            return IslandMath.text(metric, value, fahrenheit, labels, estimate)
+        }
+
+        val reading = Reading(text(left), text(right))
+        handler.post { show(reading) }
+    }
+
+    private fun show(reading: Reading) {
+        tempTv?.text = reading.left
+        ramTv?.text = reading.right
+        tempTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        ramTv?.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        island?.contentDescription = "${reading.left}, ${reading.right}"
+    }
+
+    private fun readBattery(): Intent? = try {
+        registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
     } catch (_: Exception) {
         null
     }

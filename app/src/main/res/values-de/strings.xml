@@ -80,4 +80,12 @@
     <string name="sensors_none_match">Keine passenden Sensoren.</string>
     <string name="island_hidden">Insel ausgeblendet</string>
     <string name="island_gestures">Tippe auf die Insel, um Fern zu öffnen. Halte sie gedrückt, um sie auszublenden.</string>
+    <string name="island_left">Linke Seite</string>
+    <string name="island_right">Rechte Seite</string>
+    <string name="island_cpu">CPU</string>
+    <string name="island_ram">RAM</string>
+    <string name="island_temp">Temperatur</string>
+    <string name="island_battery">Akku</string>
+    <string name="island_intro">Eine kleine Pille nahe der Kamera. Wähle Inhalt, Größe und Position. Android verlangt währenddessen eine stille Dienstbenachrichtigung.</string>
+    <string name="island_gap">Abstand zwischen den Werten</string>
 </resources>
