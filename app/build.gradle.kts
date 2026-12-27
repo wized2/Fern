@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         versionCode = 90
         versionName = "1.18.3"
-        resourceConfigurations += listOf("en", "es", "de", "fr", "pt-rBR", "ar", "tr")
+        resourceConfigurations += listOf("en", "es", "de", "fr", "pt-rBR", "ar", "tr", "in")
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
