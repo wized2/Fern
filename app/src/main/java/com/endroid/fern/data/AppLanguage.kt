@@ -31,18 +31,24 @@ object AppLanguages {
         AppLanguage("pt-BR", "Português (Brasil)"),
         AppLanguage("ar", "العربية"),
         AppLanguage("tr", "Türkçe"),
+        AppLanguage("id", "Bahasa Indonesia"),
     )
 
     /** Maps any tag Android reports to one of ours, or [SYSTEM] when Fern has no such translation. */
     fun normalize(tag: String?): String {
         if (tag.isNullOrBlank()) return SYSTEM
         val wanted = Locale.forLanguageTag(tag)
+        val wantedLang = canonicalLanguage(wanted)
         return supported.firstOrNull { s ->
             val have = Locale.forLanguageTag(s.tag)
-            have.language == wanted.language &&
+            canonicalLanguage(have) == wantedLang &&
                 (have.country.isEmpty() || wanted.country.isEmpty() || have.country == wanted.country)
         }?.tag ?: SYSTEM
     }
+
+    /** Android 8–14 reports Indonesian as `"in"`, while Android 15+ reports `"id"`. */
+    private fun canonicalLanguage(locale: Locale): String =
+        if (locale.language == "in") "id" else locale.language
 
     /** The language the user picked, or [SYSTEM]. */
     fun current(context: Context): String =
