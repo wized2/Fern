@@ -157,6 +157,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         stopTicking()
         handler.removeCallbacksAndMessages(null)
         screenReceiver?.let { runCatching { unregisterReceiver(it) } }
@@ -194,9 +195,14 @@ class OverlayService : Service() {
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val turnOff = PendingIntent.getService(
+            this, 1, Intent(this, OverlayService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notif: Notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle(" ")
-            .setContentText(" ")
+            .setContentTitle(getString(R.string.island_on))
+            .setContentText(getString(R.string.island_notification_text))
+            .addAction(0, getString(R.string.island_turn_off), turnOff)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(open)
             .setOngoing(true)
@@ -298,6 +304,7 @@ class OverlayService : Service() {
         try {
             windowManager.addView(root, lp)
             island = root
+            running = true
             // Android 9 only reports the cutout once the window is attached.
             if (Build.VERSION.SDK_INT == 28) root.post { applyLayoutFromPrefs() }
             refreshStats()
@@ -534,6 +541,11 @@ class OverlayService : Service() {
     }
 
     companion object {
+        /** True while the island is on screen. The saved setting can outlive a killed process. */
+        @Volatile
+        var running = false
+            private set
+
         const val NOTIF_ID = 7701
         const val ACTION_STOP = "com.endroid.fern.overlay.STOP"
         const val ACTION_RELOAD = "com.endroid.fern.overlay.RELOAD"

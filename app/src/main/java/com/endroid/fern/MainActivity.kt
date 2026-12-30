@@ -1,6 +1,7 @@
 package com.endroid.fern
 
 import android.os.Bundle
+import android.provider.Settings
 import android.content.Intent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -59,8 +60,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        restoreIsland()
         refreshWidgets()
         viewModel.refreshElevatedStatus()
+    }
+
+    /** The system may have killed the island while the setting stayed on. */
+    private fun restoreIsland() {
+        if (com.endroid.fern.overlay.OverlayService.running) return
+        if (!com.endroid.fern.data.Prefs(this).overlayEnabled || !Settings.canDrawOverlays(this)) return
+        runCatching { com.endroid.fern.overlay.OverlayService.start(this) }
     }
 
     private fun refreshWidgets() {
