@@ -41,6 +41,10 @@
     <string name="loading_metrics">Cargando métricas del sistema</string>
     <string name="refresh_now">Actualizar ahora</string>
     <string name="tile_overlay_label">Estadísticas flotantes</string>
+    <string name="island_on">Estadísticas flotantes activadas</string>
+    <string name="island_off">Estadísticas flotantes desactivadas</string>
+    <string name="island_notification_text">Toca para abrir Fern</string>
+    <string name="island_turn_off">Desactivar</string>
     <string name="shortcut_details">Detalles</string>
     <string name="shortcut_apps">Apps activas</string>
     <string name="settings_language">Idioma</string>
@@ -78,4 +82,17 @@
     <string name="sensors_search">Buscar sensores</string>
     <string name="sensors_search_hint">Tipo, modelo o fabricante</string>
     <string name="sensors_none_match">Ningún sensor coincide.</string>
+    <string name="island_hidden">Isla oculta</string>
+    <string name="island_gestures">Toca la isla para abrir Fern. Mantenla pulsada para ocultarla.</string>
+    <string name="island_left">Lado izquierdo</string>
+    <string name="island_right">Lado derecho</string>
+    <string name="island_cpu">CPU</string>
+    <string name="island_ram">RAM</string>
+    <string name="island_temp">Temperatura</string>
+    <string name="island_battery">Batería</string>
+    <string name="island_intro">Una pequeña píldora junto a la cámara. Elige qué muestra, su tamaño y posición. Android exige una notificación silenciosa mientras funciona.</string>
+    <string name="island_gap">Espacio entre los dos valores</string>
+    <string name="island_heat">Se pone ámbar cuando la batería llega a %1$s y roja a %2$s.</string>
+    <string name="island_auto">Ajustar alrededor de la cámara</string>
+    <string name="island_auto_sub">Los controles de abajo ajustan la posición.</string>
 </resources>

@@ -1,15 +1,19 @@
-# Fern 1.18.3
+# Fern 1.18.4
 
-Small improvements across the app.
+A better Dynamic Island and a fixed quick settings tile.
 
 **New**
-- **Export the installed app list** as a CSV file from *Installed apps*. It follows the search, filter and sort on screen.
-- **Search sensors** by type, model or maker.
-- **Long-press any spec row** to copy its value.
+- **Choose what each side of the island shows:** CPU, RAM, temperature or battery.
+- The island fits around the camera cutout, with sliders to fine-tune it.
+- Material You colours, turning amber at 40 °C and red at 45 °C battery temperature.
+- Tap the island to open Fern, long-press to hide it.
+- The island comes back after a reboot or app update.
+- **Indonesian** translation.
 
-**Improved**
-- History CSV export now shares a real `.csv` file.
-- TalkBack: chart summaries, tappable rows announced as buttons, section headings and named colour presets.
-- *More*, *Installed apps* and the sensor list are translated into Spanish, German, French, Brazilian Portuguese, Arabic and Turkish.
+**Fixed**
+- The *Floating stats* tile switches the island that is actually on screen and confirms each tap.
+- The island's notification shows readable text and a *Turn off* button.
+
+Some phones limit background apps and may still block the tile. Allow autostart and background use for Fern if it does not respond.
 
 No new permissions, still no internet permission, no ads and no analytics.

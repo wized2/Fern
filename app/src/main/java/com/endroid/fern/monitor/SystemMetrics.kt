@@ -135,6 +135,12 @@ object SystemMetrics {
     private val maxMhzCache: Int? by lazy { readMaxCpuMhz() }
     @Volatile private var sensorCountCache = -1
 
+    /** CPU load alone, and whether it is measured rather than estimated. May block: call off the main thread. */
+    fun cpuPercent(): Pair<Float, Boolean> {
+        val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+        return readCpuPercentAccurate(cores, readLoadAvg(), readCurFreqsKhz())
+    }
+
     fun capture(context: Context): SystemSnapshot {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo()
@@ -319,6 +325,7 @@ object SystemMetrics {
 
     @Volatile private var cpuSourceLabel: String? = null
 
+    @Synchronized
     private fun readCpuPercentAccurate(
         cores: Int,
         load: FloatArray?,

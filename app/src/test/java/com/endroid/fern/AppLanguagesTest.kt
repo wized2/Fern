@@ -23,6 +23,10 @@ class AppLanguagesTest {
         assertEquals("ar", AppLanguages.normalize("ar-EG"))
         assertEquals("en", AppLanguages.normalize("EN-us"))
         assertEquals("es", AppLanguages.normalize("es-MX"))
+        assertEquals("id", AppLanguages.normalize("id-ID"))
+        assertEquals("id", AppLanguages.normalize("in"))
+        assertEquals("id", AppLanguages.normalize("in-ID"))
+        assertEquals("id", AppLanguages.normalize("IN-id"))
     }
 
     @Test fun portugueseOnlyMatchesTheBrazilianTranslation() {
