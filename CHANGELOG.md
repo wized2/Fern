@@ -2,6 +2,26 @@
 
 All notable changes to Fern are listed here. Versions follow the Android `versionName`.
 
+## 1.18.4
+
+A better Dynamic Island and a fixed quick settings tile.
+
+**New**
+* **Choose what each side of the island shows:** CPU, RAM, temperature or battery
+* The island fits around the camera cutout, with sliders to fine-tune it
+* Material You colours, turning amber at 40 °C and red at 45 °C battery temperature
+* Tap the island to open Fern, long-press to hide it
+* The island comes back after a reboot or app update
+* **Indonesian** translation
+
+**Fixed**
+* The *Floating stats* tile now switches the island that is actually on screen, and confirms each tap
+* The island's notification shows readable text and a *Turn off* button instead of an empty card
+
+**Improved**
+* The island uses your temperature unit
+* Reviewed Arabic wording
+
 ## 1.18.3
 
 Small improvements across the app.
