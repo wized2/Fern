@@ -157,6 +157,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         stopTicking()
         handler.removeCallbacksAndMessages(null)
         screenReceiver?.let { runCatching { unregisterReceiver(it) } }
@@ -298,6 +299,7 @@ class OverlayService : Service() {
         try {
             windowManager.addView(root, lp)
             island = root
+            running = true
             // Android 9 only reports the cutout once the window is attached.
             if (Build.VERSION.SDK_INT == 28) root.post { applyLayoutFromPrefs() }
             refreshStats()
@@ -534,6 +536,11 @@ class OverlayService : Service() {
     }
 
     companion object {
+        /** True while the island is on screen. The saved setting can outlive a killed process. */
+        @Volatile
+        var running = false
+            private set
+
         const val NOTIF_ID = 7701
         const val ACTION_STOP = "com.endroid.fern.overlay.STOP"
         const val ACTION_RELOAD = "com.endroid.fern.overlay.RELOAD"

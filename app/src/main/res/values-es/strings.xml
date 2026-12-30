@@ -41,6 +41,8 @@
     <string name="loading_metrics">Cargando métricas del sistema</string>
     <string name="refresh_now">Actualizar ahora</string>
     <string name="tile_overlay_label">Estadísticas flotantes</string>
+    <string name="island_on">Estadísticas flotantes activadas</string>
+    <string name="island_off">Estadísticas flotantes desactivadas</string>
     <string name="shortcut_details">Detalles</string>
     <string name="shortcut_apps">Apps activas</string>
     <string name="settings_language">Idioma</string>

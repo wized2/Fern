@@ -50,6 +50,8 @@
     <string name="loading_metrics">Sistem ölçümleri yükleniyor</string>
     <string name="refresh_now">Şimdi yenile</string>
     <string name="tile_overlay_label">Kayan istatistikler</string>
+    <string name="island_on">Kayan istatistikler açık</string>
+    <string name="island_off">Kayan istatistikler kapalı</string>
     <string name="shortcut_details">Ayrıntılar</string>
     <string name="shortcut_apps">Etkin uygulamalar</string>
     <string name="settings_language">Dil</string>
