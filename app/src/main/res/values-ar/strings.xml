@@ -52,6 +52,8 @@
     <string name="tile_overlay_label">إحصاءات عائمة</string>
     <string name="island_on">الإحصاءات العائمة مفعّلة</string>
     <string name="island_off">الإحصاءات العائمة متوقفة</string>
+    <string name="island_notification_text">اضغط لفتح Fern</string>
+    <string name="island_turn_off">إيقاف</string>
     <string name="shortcut_details">التفاصيل</string>
     <string name="shortcut_apps">التطبيقات النشطة</string>
     <string name="settings_language">اللغة</string>

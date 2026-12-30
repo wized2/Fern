@@ -195,9 +195,14 @@ class OverlayService : Service() {
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val turnOff = PendingIntent.getService(
+            this, 1, Intent(this, OverlayService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notif: Notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle(" ")
-            .setContentText(" ")
+            .setContentTitle(getString(R.string.island_on))
+            .setContentText(getString(R.string.island_notification_text))
+            .addAction(0, getString(R.string.island_turn_off), turnOff)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(open)
             .setOngoing(true)

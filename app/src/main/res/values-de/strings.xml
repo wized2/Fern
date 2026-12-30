@@ -43,6 +43,8 @@
     <string name="tile_overlay_label">Schwebende Werte</string>
     <string name="island_on">Schwebende Werte an</string>
     <string name="island_off">Schwebende Werte aus</string>
+    <string name="island_notification_text">Tippen, um Fern zu öffnen</string>
+    <string name="island_turn_off">Ausschalten</string>
     <string name="shortcut_details">Details</string>
     <string name="shortcut_apps">Aktive Apps</string>
     <string name="settings_language">Sprache</string>

@@ -52,6 +52,8 @@
     <string name="tile_overlay_label">Statistik melayang</string>
     <string name="island_on">Statistik melayang aktif</string>
     <string name="island_off">Statistik melayang nonaktif</string>
+    <string name="island_notification_text">Ketuk untuk membuka Fern</string>
+    <string name="island_turn_off">Matikan</string>
     <string name="shortcut_details">Detail</string>
     <string name="shortcut_apps">Aplikasi aktif</string>
     <string name="settings_language">Bahasa</string>

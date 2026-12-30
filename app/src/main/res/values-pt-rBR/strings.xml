@@ -43,6 +43,8 @@
     <string name="tile_overlay_label">Estatísticas flutuantes</string>
     <string name="island_on">Estatísticas flutuantes ativadas</string>
     <string name="island_off">Estatísticas flutuantes desativadas</string>
+    <string name="island_notification_text">Toque para abrir o Fern</string>
+    <string name="island_turn_off">Desativar</string>
     <string name="shortcut_details">Detalhes</string>
     <string name="shortcut_apps">Apps ativos</string>
     <string name="settings_language">Idioma</string>

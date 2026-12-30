@@ -52,6 +52,8 @@
     <string name="tile_overlay_label">Kayan istatistikler</string>
     <string name="island_on">Kayan istatistikler açık</string>
     <string name="island_off">Kayan istatistikler kapalı</string>
+    <string name="island_notification_text">Fern uygulamasını açmak için dokunun</string>
+    <string name="island_turn_off">Kapat</string>
     <string name="shortcut_details">Ayrıntılar</string>
     <string name="shortcut_apps">Etkin uygulamalar</string>
     <string name="settings_language">Dil</string>
